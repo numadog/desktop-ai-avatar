@@ -9,7 +9,7 @@
 ; - コード署名はまだしていない（docs/roadmap.md）。配布ページに SHA-256 を載せる
 
 #define AppName "desktop-ai-avatar"
-#define AppVer "0.1.0"
+#define AppVer "0.2.0"
 ; 聞き取り（whisper.cpp とモデル）の取得元と SHA-256
 #include "whisper-files.txt"
 #ifndef VcCrtDir
