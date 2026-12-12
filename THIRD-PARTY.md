@@ -71,13 +71,13 @@ desktop-ai-avatar の実行ファイルには、次の Rust のクレートが�
 | zlib-rs | 0.6.9 | Zlib | https://github.com/trifectatechfoundation/zlib-rs |
 | zmij | 1.0.23 | MIT | https://github.com/dtolnay/zmij |
 
-## インストーラーが入れるもの
+## 聞き取りを用意するときに入るもの（インストーラー・ポータブル版の `tools\whisper.ps1`）
 
 | もの | 取得元 | ライセンス |
 |---|---|---|
-| whisper.cpp（聞き取り。b5907） | [ggml-org/whisper.cpp のリリース](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907)（入れるときにダウンロードし SHA-256 を確認） | MIT |
+| whisper.cpp（聞き取り。b5907） | [ggml-org/whisper.cpp のリリース](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907)（用意するときにダウンロードし SHA-256 を確認） | MIT |
 | Whisper のモデル（ggml-large-v3-turbo-q5_0） | [Hugging Face: ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)（同上） | MIT（OpenAI Whisper） |
-| Visual C++ ランタイム（whisper.cpp 用の DLL） | Visual Studio Build Tools の再頒布用ファイル | Microsoft の再頒布条件に従う |
+| Visual C++ ランタイム（whisper.cpp 用の DLL） | Visual Studio Build Tools の再頒布用ファイル（配布物に同梱） | Microsoft の再頒布条件に従う |
 
 インストーラーは [Inno Setup](https://jrsoftware.org/isinfo.php) で作っています。
 

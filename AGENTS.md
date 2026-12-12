@@ -25,6 +25,13 @@
 
 流れ: 聞く → 道具 → 設定 → 人格 → 診断 → 利用者が `setup.ps1` を実行 → 起動して確かめる。
 
+入れ方は 2 つあり、利用者に選んでもらいます。アプリの中身は同じです。
+
+- **ポータブル版**: 選んだフォルダ 1 つに全部まとめる。設定・記録・立ち絵の既定の場所は、その中の `data\`。レジストリとスタートメニューには何も書かない。やめるときはフォルダを消す
+- **インストーラー版と同じ場所**: `%LOCALAPPDATA%\Programs\desktop-ai-avatar` に入れ、設定は `%APPDATA%\desktop-ai-avatar`、記録は `%LOCALAPPDATA%\desktop-ai-avatar`。スタートメニューに登録する
+
+下の説明の「設定のフォルダ」「記録のフォルダ」は、この場所（ポータブル版はどちらも `data\`）のことです。
+
 `%APPDATA%`・`%LOCALAPPDATA%` へは AI が直接書かず、`setup.ps1` を**利用者自身の PowerShell で**実行してもらいます
 （AI のアプリによっては、そこへ書いたファイルがほかのアプリから見えません）。
 
@@ -46,6 +53,7 @@ Get-ChildItem "$env:USERPROFILE\Documents\desktop-ai-avatar\素材" -Recurse -Fi
 
 | 聞くこと | 決まること | 答えが無いとき |
 |---|---|---|
+| 入れ方: ポータブル版（フォルダ 1 つにまとめる）か、インストーラー版と同じ場所か。ポータブル版なら置くフォルダ | `setup.ps1 -Portable <フォルダ>` | インストーラー版と同じ場所 |
 | AI は何を使うか: ①契約している商用モデル ②この PC のローカル AI ③別の PC の AI サーバー | `[openai]`（[docs/connect-ai.md](docs/connect-ai.md)） | 動いているローカル AI があればそれ |
 | 誰と話したいか（デモは冥鳴ひまり・春日部つむぎ。2 人でも 1 人でもよい） | `mode` | 2 人（`duo`） |
 | 立ち絵の PSD を持っているか、どこにあるか | `assets_dir` | 配布元を案内する（手順 2） |
@@ -71,7 +79,9 @@ Get-ChildItem "$env:USERPROFILE\Documents\desktop-ai-avatar\素材" -Recurse -Fi
 このあとの `cargo run`（手順 4・5）と `setup.ps1` は、部品（クレート）を crates.io から取得してビルドします。初回はそれぞれ数分かかり、
 このリポジトリの `target\` は約 2GB になります。始める前に利用者に伝えて、了承をもらいます。
 
-素材フォルダの既定は `%USERPROFILE%\Documents\desktop-ai-avatar\素材` です（「書類」を OneDrive に移していても、この場所を見ます）。
+素材フォルダの既定は `%USERPROFILE%\Documents\desktop-ai-avatar\素材` です（「書類」を OneDrive に移していても、この場所を見ます）。ポータブル版では、アプリのフォルダの `data\素材` です。
+ポータブル版の `data\素材` は `setup.ps1` を実行するとできるので、先に置くなら AI がそのフォルダを作ります。手順 5 の診断はまだアプリのフォルダを知らないので、
+ポータブル版で既定の場所を使うときは、診断の前に `$env:DESKTOP_AI_AVATAR_ASSETS = '<フォルダ>\data\素材'` を実行しておきます。
 別の場所にあるなら、写さずに `assets_dir` でその場所を指せます。どちらでも、中の置き方は同じです:
 
 ```
@@ -105,9 +115,8 @@ enabled = false
 - `assets_dir` は、アプリを入れたあともその場所を見続けます。消えたり動いたりしない場所にします。
 - パスは `'C:\...'` のように `'` で囲みます（`"` だと `\` が特別な意味になります）。
 - 最上位の項目（`mode`・`assets_dir` など）は、最初の `[表]` より上に書きます。
-- 商用モデルなら、`api_key_file` に `'C:\Users\<ユーザー名>\AppData\Roaming\desktop-ai-avatar\openai_api_key.txt'` を書きます（`%APPDATA%` は使えないので展開した形で）。
-  ファイルは、あとで利用者が `setup.ps1 -ApiKey` で作ります。
-  `<ユーザー名>` は `%USERPROFILE%` のフォルダ名です。
+- 相対パスは、設定ファイルのあるフォルダから見ます（`%APPDATA%` のような書き方は使えません）。
+- 商用モデルなら、`api_key_file = 'openai_api_key.txt'` と書きます。ファイルは、あとで利用者が `setup.ps1 -ApiKey` で設定のフォルダに作ります。
 
 ### 4. 人格と掛け合いを作る
 
@@ -181,8 +190,10 @@ cd <このリポジトリの場所>
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -ApiKey -Stt -Start
 ```
 
-ビルドして `%LOCALAPPDATA%\Programs\desktop-ai-avatar` に入れ、`my\` の中身を `%APPDATA%\desktop-ai-avatar` に写し、診断してから起動します。
-あとから `my\` を直したときも、同じコマンド（ビルドが要らなければ `-NoBuild`）でもう一度入れます。アプリは先にタスクトレイから終了します。
+ポータブル版なら `-Portable <フォルダ>` を足します（例 `-Portable D:\desktop-ai-avatar`）。
+
+ビルドしてアプリを入れ、`my\` の中身を設定のフォルダに写し、診断してから起動します。
+あとから `my\` を直したときも、同じコマンド（`-Portable` も同じに。ビルドが要らなければ `-NoBuild`）でもう一度入れます。アプリは先にタスクトレイから終了します。
 
 ### 7. 確かめてもらう
 
@@ -191,19 +202,19 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1 -ApiKey -Stt -Start
    歩き回っている間は欄が出ないので、タスクトレイのアイコンの「話しかける」で出す。
 3. （聞き取りを入れたとき）`Ctrl+Alt+Space`（`[stt] hotkey`）を押して話しかける。
 
-終わったら、入れた場所、設定の場所（`%APPDATA%\desktop-ai-avatar\config.toml`）、オンにした機能、覚えたことの見方・消し方（`/memory`）を短くまとめて伝えます。
+終わったら、入れた場所、設定の場所（設定のフォルダの `config.toml`）、オンにした機能、覚えたことの見方・消し方（`/memory`）を短くまとめて伝えます。
 
 ## うまくいかないとき
 
-最初に `desktop-ai-avatar-cli --doctor`（入れたあとなら `%LOCALAPPDATA%\Programs\desktop-ai-avatar\` にあります）を見ます。
+最初に `desktop-ai-avatar-cli --doctor`（入れたあとなら、アプリを入れたフォルダにあります）を見ます。
 
 | 起きていること | 見るところ |
 |---|---|
 | AI の返事が NG | `→` の直し方と、[docs/connect-ai.md](docs/connect-ai.md) |
 | 返事が途中で切れる・空になる | `[openai] max_tokens` を増やす。考えるモデルは、考える分もここに入る |
 | 返事が遅い | 小さいモデルにする、人格を短くする、`mode` を 1 人にする |
-| 設定を変えても効かない | アプリを再起動したか。タスクトレイで選んだ項目は `%APPDATA%\desktop-ai-avatar\state.json` が優先 |
-| 自分から話さない・通知を読まない | `%LOCALAPPDATA%\desktop-ai-avatar\events.log` に、話した・話さなかった理由が出る |
+| 設定を変えても効かない | アプリを再起動したか。タスクトレイで選んだ項目は、設定のフォルダの `state.json` が優先 |
+| 自分から話さない・通知を読まない | 記録のフォルダの `events.log` に、話した・話さなかった理由が出る |
 
 ## 開発
 
@@ -215,7 +226,8 @@ cargo test
 
 - 画面は Win32 を直接使う。WebView2・Electron は使わない。依存クレートは増やさない方向で、GPL 系は入れない。
 - 主な場所: `src/gui`（常駐版の画面）、`src/avatar`（立ち絵・歩き）、`src/backend/openai.rs`（AI への頼み方）、`src/backend/local`（記憶・辞書・話題）、
-  `src/pack.rs`（パックと人格）、`src/doctor.rs`（診断）。
+  `src/pack.rs`（パックと人格）、`src/doctor.rs`（診断）、`src/paths.rs`（設定と記録の置き場所。ポータブル版の判定もここだけ）。
+- ポータブル版は、自分のフォルダの外（レジストリ・ほかのフォルダ）に書かない。
 - 依存クレートを変えたら `installer\licenses.ps1` を実行し、`THIRD-PARTY.md` の表も合わせる。
 - PR では CI（`.github/workflows/ci.yml`）が、上の 3 つ（警告は失敗扱い）・ライセンスの一覧・依存クレートの弱点・素材や鍵の混入を確かめる。
 - 設定の項目を足したら `config.example.toml` に、送る・残すものを変えたら `PRIVACY.md` に書く。

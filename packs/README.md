@@ -20,7 +20,7 @@ packs\
 
 1. 設定ファイルの `packs_dir`
 2. exe の隣の `packs\`（インストーラーが入れる場所）
-3. `%APPDATA%\desktop-ai-avatar\packs\`
+3. 設定のフォルダの `packs\`（`%APPDATA%\desktop-ai-avatar\packs\`。ポータブル版は `data\packs\`）
 4. （開発時のビルドだけ）リポジトリの `packs\`
 
 パックが 1 つも無いときは、立ち絵・声なしで会話だけできます。

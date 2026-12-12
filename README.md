@@ -47,42 +47,71 @@ AI が、使う AI・話したいキャラクター・呼ばれ方・話し方�
    Claude・Google AI のサブスクリプションに付く API クレジットを使うこともできます。手順は [docs/connect-ai.md](docs/connect-ai.md)。
 2. **VOICEVOX を入れて起動しておく**（[公式サイト](https://voicevox.hiroshiba.jp/)）。アプリは `http://127.0.0.1:50021` を呼ぶだけです。
 3. **立ち絵を取得する**: [docs/characters.md](docs/characters.md) の配布元から、規約を読んで取得し、
-   立ち絵のフォルダ（既定 `書類\desktop-ai-avatar\素材`）の決まった場所（同じ文書に記載）に置きます。
-4. **インストーラーを実行する**（`desktop-ai-avatar-setup-<版>.exe`）。管理者権限は要りません。途中で AI の URL とモデル名を聞かれます。
-   聞き取り（whisper.cpp とモデル）は入れるときに公式の配布元からダウンロードし、SHA-256 を確かめます。
-   - **コード署名はまだしていません。** 配布ページの SHA-256 と、手元の `Get-FileHash` の結果が同じか確かめてから実行してください。
+   立ち絵のフォルダの決まった場所（同じ文書に記載）に置きます。
+4. **ポータブル版かインストーラー版を選んで用意する**（下の「[ポータブル版とインストーラー版](#ポータブル版とインストーラー版)」）。
+   - **コード署名はまだしていません。** 配布ページの SHA-256 と、手元の `Get-FileHash` の結果が同じか確かめてから使ってください。
      スマートアプリコントロールが有効な PC では起動できません。
 
-ソースから入れるなら、4 の代わりに `powershell -ExecutionPolicy Bypass -File .\setup.ps1` を実行します
-（Rust と Visual Studio Build Tools 2022 の C++ が要ります。オプションはファイルの先頭に書いてあります）。
+設定の項目の説明は [config.example.toml](config.example.toml)。
 
-設定は `%APPDATA%\desktop-ai-avatar\config.toml`（項目の説明は [config.example.toml](config.example.toml)）。
+### ポータブル版とインストーラー版
+
+アプリの中身は同じです。どちらも管理者権限は要りません。
+
+| | ポータブル版（`desktop-ai-avatar-portable-<版>.zip`） | インストーラー版（`desktop-ai-avatar-setup-<版>.exe`） |
+|---|---|---|
+| 始め方 | zip を好きな場所に展開して `desktop-ai-avatar.exe` を起動 | 実行して、画面の質問（立ち絵のフォルダ、AI の URL など）に答える |
+| 設定 | アプリのフォルダの `data\config.toml`（初めて起動したときにできます） | `%APPDATA%\desktop-ai-avatar\config.toml` |
+| 覚えたこと・動作の記録 | アプリのフォルダの `data\` | `%LOCALAPPDATA%\desktop-ai-avatar\` |
+| 立ち絵のフォルダの既定 | アプリのフォルダの `data\素材` | `%USERPROFILE%\Documents\desktop-ai-avatar\素材` |
+| 音声の聞き取り（0.6〜1.3GB） | `tools\whisper.ps1` で取得 | 入れるときに選ぶと取得 |
+| レジストリ | 書きません | アンインストールの情報と、選んだときは「Windows の起動時に開始」 |
+| スタートメニュー | 登録しません | 登録します |
+| 新しい版にする | アプリを終了して、新しい zip を同じ場所に上書きで展開（`data\` の設定と記録は残ります） | 新しいインストーラーを実行 |
+| やめる | フォルダを消す | Windows の設定からアンインストール |
+
+ポータブル版で声でも話しかけるときは、アプリのフォルダで PowerShell を開いて次を実行します（公式の配布元からダウンロードし、SHA-256 を確かめます）。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\whisper.ps1
+```
+
+ソースから作って入れることもできます（Rust と Visual Studio Build Tools 2022 の C++ が要ります。ほかのオプションはファイルの先頭に書いてあります）。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1                                   # インストーラー版と同じ場所に入れる
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Portable D:\desktop-ai-avatar    # ポータブル版を作る
+```
+
+このあとの説明で「設定のフォルダ」は、`config.toml` のあるフォルダ（ポータブル版は `data\`、インストーラー版は `%APPDATA%\desktop-ai-avatar\`）のことです。
 
 ### 診断
 
+アプリのフォルダ（インストーラー版は `%LOCALAPPDATA%\Programs\desktop-ai-avatar`）で PowerShell を開いて実行します。
+
 ```powershell
-& "$env:LOCALAPPDATA\Programs\desktop-ai-avatar\desktop-ai-avatar-cli.exe" --doctor
+.\desktop-ai-avatar-cli.exe --doctor
 ```
 
 設定・立ち絵・人格・AI・声・聞き取りを順に調べ、直すところと直し方を表示します。AI には短いあいさつを 1 回送ります（送らないなら `--no-ai`）。
 
 ### API キー（クラウドの API を使うときだけ）
 
-キーは設定ファイルにもチャットにも貼らず、キーだけを 1 行書いたファイルを作って、その場所を設定に書きます。
+キーは設定ファイルにもチャットにも貼らず、キーだけを 1 行書いた `openai_api_key.txt` を設定のフォルダに作って、設定に書きます。
 
 ```toml
 [openai]
 base_url = "https://api.example.com/v1"
 model = "モデル名"
-api_key_file = 'C:\Users\<ユーザー名>\AppData\Roaming\desktop-ai-avatar\openai_api_key.txt'
+api_key_file = 'openai_api_key.txt'   # 相対パスは設定のフォルダから
 ```
 
-このリポジトリを置いているなら、`setup.ps1 -NoBuild -ApiKey` で、画面に出さずに入力してこのファイルを作れます。環境変数 `DESKTOP_AI_AVATAR_API_KEY` でもかまいません。キーは `https://` でない限り、PC の外へは送りません。
+このリポジトリを置いているなら、`setup.ps1 -NoBuild -ApiKey`（ポータブル版は `-Portable <フォルダ>` も付ける）で、画面に出さずに入力してこのファイルを作れます。環境変数 `DESKTOP_AI_AVATAR_API_KEY` でもかまいません。キーは `https://` でない限り、PC の外へは送りません。
 
 ### キャラクター
 
 キャラクターは「パック」（`packs\<id>\pack.toml`）で決まります。名前・色・立ち絵の表情の対応表・声・クレジットを書いたファイルで、
-書き方は [packs/README.md](packs/README.md)。自分で作ったパックは `%APPDATA%\desktop-ai-avatar\packs\` に置きます。
+書き方は [packs/README.md](packs/README.md)。自分で作ったパックは、設定のフォルダの `packs\` に置きます。
 
 ### 立ち絵の大きさ
 
@@ -127,7 +156,7 @@ Rust（rustup）と Visual Studio Build Tools 2022（C++）が要ります。
 ```powershell
 cargo test
 cargo build --release          # target\release\desktop-ai-avatar.exe（常駐版）と desktop-ai-avatar-cli.exe（コンソール版）
-.\installer\build.ps1          # インストーラー（Inno Setup 6 が要る）
+.\installer\build.ps1          # ポータブル版の zip とインストーラー（Inno Setup 6 が要る。-PortableOnly なら zip だけ）
 ```
 
 ## ライセンス

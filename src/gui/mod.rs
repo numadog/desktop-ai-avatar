@@ -2402,7 +2402,6 @@ fn show_tray_menu() {
     }) else {
         return;
     };
-    let auto = autostart::is_enabled();
     let location_on = with_app(|a| a.location_on.load(Ordering::SeqCst)).unwrap_or(false);
     let media_titles = with_app(|a| a.media_titles).unwrap_or(false);
     // マイクの一覧はメニューを開くたびに取り直す（抜き差し・NVIDIA Broadcast の入り切りに追いつく）
@@ -2622,11 +2621,14 @@ fn show_tray_menu() {
             }
             add(MF_POPUP, sub as usize, "覚えていること");
         }
-        add(
-            MF_STRING | check(auto),
-            ID_AUTOSTART,
-            "Windows の起動時に開始",
-        );
+        // レジストリに書くので、ポータブル版には出さない
+        if crate::paths::portable().is_none() {
+            add(
+                MF_STRING | check(autostart::is_enabled()),
+                ID_AUTOSTART,
+                "Windows の起動時に開始",
+            );
+        }
         add(MF_SEPARATOR, 0, "");
         // 声・立ち絵のクレジット（VOICEVOX などの規約で表示が要る）
         let credits = crate::pack::cast().credits();

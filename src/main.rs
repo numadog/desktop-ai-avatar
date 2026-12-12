@@ -3,7 +3,7 @@
 //!
 //! 引数:
 //!   --autostart        Windows の起動時に起動された（会話窓を開かない）
-//!   --config <パス>    設定ファイル（既定 %APPDATA%\desktop-ai-avatar\config.toml）
+//!   --config <パス>    設定ファイル（既定 %APPDATA%\desktop-ai-avatar\config.toml、ポータブル版は data\config.toml）
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 

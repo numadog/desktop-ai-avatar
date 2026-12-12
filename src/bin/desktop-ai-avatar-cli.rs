@@ -50,7 +50,7 @@ desktop-ai-avatar-cli — デスクトップのキャラクターと AI で話�
   --location         天気の話題に送る場所を確かめる（Windows の位置情報と設定の地域。座標は出さず、いちばん近い都道府県だけ）
   --media            鳴っている曲・動画を Windows から読めるか確かめる（画面に出すだけ）
   --walk <秒>        アバターを歩き回らせて、その間の CPU 時間とメモリ（ワーキングセット）を測る（サーバーにはつながない）
-  --config <パス>    設定ファイル（既定 %APPDATA%\\desktop-ai-avatar\\config.toml）
+  --config <パス>    設定ファイル（既定 %APPDATA%\\desktop-ai-avatar\\config.toml、ポータブル版は data\\config.toml）
   -h, --help         この説明
 
 対話モードのコマンド:

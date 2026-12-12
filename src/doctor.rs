@@ -87,6 +87,9 @@ pub fn run(path: Option<&Path>, ask_ai: bool) -> bool {
                 return false;
             }
         };
+    if let Some(data) = crate::paths::portable() {
+        show(check_portable(data));
+    }
     check_config(&file).into_iter().for_each(&mut show);
     let warnings = pack::init(&mut cfg);
     let cast = pack::cast();
@@ -119,6 +122,26 @@ pub fn run(path: Option<&Path>, ask_ai: bool) -> bool {
         count.1
     );
     count.0 == 0
+}
+
+/// ポータブル版の置き場所（設定や覚えたことを書けるか）
+fn check_portable(data: &Path) -> Check {
+    let probe = data.join(format!("write-test-{}.tmp", std::process::id()));
+    let r = std::fs::create_dir_all(data).and_then(|()| std::fs::write(&probe, b""));
+    let _ = std::fs::remove_file(&probe);
+    match r {
+        Ok(()) => Check::new(
+            Level::Ok,
+            "置き場所",
+            format!("ポータブル版。設定も記録も {} に置きます", data.display()),
+        ),
+        Err(e) => Check::new(
+            Level::Ng,
+            "置き場所",
+            format!("{} に書けません: {e}", data.display()),
+        )
+        .fix("アプリのフォルダごと、書き込める場所（書類の中など。Program Files 以外）に移してください"),
+    }
 }
 
 // ── 設定ファイル ──
@@ -538,7 +561,11 @@ fn check_stt(cfg: &Config) -> Vec<Check> {
             "聞き取り",
             format!("{e}（文字での会話はできます）"),
         )
-        .fix("setup.ps1 -Stt か、インストーラーの「聞き取り」で用意できます。使わないなら [stt] enabled = false"),
+        .fix(if crate::paths::portable().is_some() {
+            "アプリのフォルダの tools\\whisper.ps1 で用意できます。使わないなら [stt] enabled = false"
+        } else {
+            "setup.ps1 -Stt か、インストーラーの「聞き取り」で用意できます。使わないなら [stt] enabled = false"
+        }),
     }];
     let mics = crate::mic::list_devices();
     let wanted = cfg.stt.device.as_deref().filter(|d| !d.trim().is_empty());

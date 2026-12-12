@@ -1,5 +1,5 @@
 //! 常駐版でユーザーがメニューから選んだことを覚えておく小さなファイル
-//! （`%APPDATA%\desktop-ai-avatar\state.json`）。設定ファイル（config.toml）はユーザーが書くもので、アプリは書き換えない。
+//! （設定のフォルダ（paths.rs）の `state.json`）。設定ファイル（config.toml）はユーザーが書くもので、アプリは書き換えない。
 
 use std::path::PathBuf;
 
@@ -37,11 +37,7 @@ pub struct State {
 }
 
 pub fn path() -> PathBuf {
-    std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("desktop-ai-avatar")
-        .join("state.json")
+    crate::paths::config_dir().join("state.json")
 }
 
 /// 読む（無い・壊れているときは空の状態）。

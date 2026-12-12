@@ -8,7 +8,7 @@
 //! パックを探す場所（先に見つかった id が優先）:
 //! 1. 設定の `packs_dir`
 //! 2. 実行ファイルの隣の `packs`（インストーラーが置く）
-//! 3. `%APPDATA%\desktop-ai-avatar\packs`（ユーザーが足す）
+//! 3. 設定のフォルダ（paths.rs）の `packs`（ユーザーが足す）
 //! 4. 開発中（debug ビルド）は client/packs
 //!
 //! 並び順と「みんなで」の呼び名は、最初に見つかった `cast.toml`（任意）か、各パックの `order` で決める。
@@ -371,25 +371,16 @@ pub fn init(cfg: &mut crate::config::Config) -> Vec<String> {
     warnings
 }
 
-fn env_dir(var: &str) -> Option<PathBuf> {
-    std::env::var_os(var).map(PathBuf::from)
-}
-
 /// パックのパスに書ける変数（環境変数より先に見る）。名前と値。
 pub type PathVars = Vec<(&'static str, String)>;
 
-/// `%ASSETS%` = 素材フォルダ（設定の `assets_dir`。省略時は 書類\desktop-ai-avatar\素材）
+/// `%ASSETS%` = 素材フォルダ（設定の `assets_dir`。省略時は paths.rs の既定の場所）
 pub fn path_vars(assets_dir: Option<&Path>) -> PathVars {
     let assets = match assets_dir {
         Some(p) => p.to_path_buf(),
         // 部品を作る道具や試験で、別の素材フォルダを使うとき
-        None => env_dir("DESKTOP_AI_AVATAR_ASSETS").unwrap_or_else(|| {
-            env_dir("USERPROFILE")
-                .unwrap_or_default()
-                .join("Documents")
-                .join("desktop-ai-avatar")
-                .join("素材")
-        }),
+        None => std::env::var_os("DESKTOP_AI_AVATAR_ASSETS")
+            .map_or_else(crate::paths::assets_dir, PathBuf::from),
     };
     vec![("ASSETS", assets.to_string_lossy().into_owned())]
 }
@@ -400,15 +391,8 @@ pub fn search_dirs(configured: Option<&Path>) -> Vec<PathBuf> {
     if let Some(p) = configured {
         v.push(p.to_path_buf());
     }
-    if let Some(dir) = std::env::current_exe()
-        .ok()
-        .and_then(|e| e.parent().map(Path::to_path_buf))
-    {
-        v.push(dir.join("packs"));
-    }
-    if let Some(a) = env_dir("APPDATA") {
-        v.push(a.join("desktop-ai-avatar").join("packs"));
-    }
+    v.extend(crate::paths::bundled_packs());
+    v.push(crate::paths::config_dir().join("packs"));
     if cfg!(debug_assertions) {
         v.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("packs"));
     }

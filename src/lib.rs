@@ -16,6 +16,7 @@ pub mod media;
 pub mod mic;
 pub mod notify;
 pub mod pack;
+pub mod paths;
 pub mod proactive;
 pub mod protocol;
 pub mod react;

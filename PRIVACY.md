@@ -4,6 +4,8 @@
 
 方針: 送り先は利用者が設定したところだけ。読み取りの範囲が広い機能は既定でオフにし、何を読むかを説明してから入れてもらいます。
 
+**ポータブル版**では、この文書の `%APPDATA%\desktop-ai-avatar` と `%LOCALAPPDATA%\desktop-ai-avatar` は、どちらもアプリのフォルダの `data\` に読み替えてください。
+
 ## 送り先
 
 | 送り先 | 送るもの | いつ |
@@ -35,10 +37,11 @@
 
 ## 手元に残すもの
 
-- 設定ファイル（`%APPDATA%` の下）
+- 設定ファイルと、タスクトレイで選んだこと（state.json）（`%APPDATA%\desktop-ai-avatar` の下）
+- 「Windows の起動時に開始」を選んだとき: レジストリ（`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`）。ポータブル版にはありません
 - API キー: 利用者が作ったファイル（`api_key_file`）か環境変数から読みます。設定ファイルには書きません。`https://` でない限り PC の外へは送りません（Windows の資格情報マネージャーへの対応は予定）
-- 動作の記録（events.log、`%LOCALAPPDATA%` の下）: なぜ読み上げた／読まなかったかなどの判断だけを書き、通知や会話の本文・人の名前・ゲームの名前は書きません
-- 操作していた時間（rhythm.json、`%LOCALAPPDATA%` の下）: 起動のあいさつを出すかの判断に使う、最後に操作した時刻など。何のアプリを使ったかは書きません
+- 動作の記録（events.log、`%LOCALAPPDATA%\desktop-ai-avatar` の下）: なぜ読み上げた／読まなかったかなどの判断だけを書き、通知や会話の本文・人の名前・ゲームの名前は書きません
+- 操作していた時間（rhythm.json、`%LOCALAPPDATA%\desktop-ai-avatar` の下）: 起動のあいさつを出すかの判断に使う、最後に操作した時刻など。何のアプリを使ったかは書きません
 - 読み方の辞書の写し（readings.json）と、まだ渡していない記録の控え（history_outbox.json）
 - 読み上げの一時ファイル: 再生したらすぐ消します
 
