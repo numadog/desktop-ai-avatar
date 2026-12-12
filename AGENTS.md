@@ -44,7 +44,7 @@ nvidia-smi --query-gpu=name,memory.total --format=csv                          #
 (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB               # メモリ
 cargo --version
 & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath   # C++ のビルド道具（場所が出れば入っている）
-Invoke-RestMethod http://127.0.0.1:50021/version -TimeoutSec 3                 # VOICEVOX
+Get-ChildItem "$env:APPDATA\voicevox\vvpp-engines\*\run.exe"                      # VOICEVOX の音声エンジン
 foreach ($p in 8080, 11434, 1234) { try { "$p : " + (Invoke-RestMethod "http://127.0.0.1:$p/v1/models" -TimeoutSec 3).data.id } catch { "$p : 無い" } }   # llama-server・Ollama・LM Studio
 Get-ChildItem "$env:USERPROFILE\Documents\desktop-ai-avatar\素材" -Recurse -Filter *.psd   # 立ち絵
 ```
@@ -72,7 +72,7 @@ Get-ChildItem "$env:USERPROFILE\Documents\desktop-ai-avatar\素材" -Recurse -Fi
 |---|---|---|
 | Rust | `cargo --version` | `winget install Rustlang.Rustup` |
 | C++ のビルド道具（数 GB） | `vswhere` で `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` | `winget install Microsoft.VisualStudio.2022.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"` |
-| VOICEVOX（声） | `http://127.0.0.1:50021/version` | 利用者が[公式サイト](https://voicevox.hiroshiba.jp/)から入れて起動する |
+| VOICEVOX（声） | `%APPDATA%\voicevox\vvpp-engines\*\run.exe` があるか | 利用者が[公式サイト](https://voicevox.hiroshiba.jp/)から入れて、一度だけ起動する（音声エンジンが用意される）。そのあとはアプリが窓なしで起動する |
 | 立ち絵 | 素材フォルダの決まった場所に PSD があるか | 利用者が [docs/characters.md](docs/characters.md) の配布元で条件を読んで取得する |
 | AI | `/v1/models` が返る | [docs/connect-ai.md](docs/connect-ai.md) の手順 |
 

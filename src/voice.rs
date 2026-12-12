@@ -1,6 +1,6 @@
 //! 読み上げ。キャラごとにパックの `[voice]` でエンジンを選ぶ:
 //! - VOICEPEAK の CLI（製品版を各自で入れる）
-//! - VOICEVOX エンジンの HTTP API（各自で入れて起動しておく。この PC の中だけにつなぐ）
+//! - VOICEVOX エンジンの HTTP API（各自で入れておく。この PC の中だけにつなぐ。起動は voicevox.rs）
 //!
 //! 発言を受け取った順に「声を作る（合成スレッド）→ 再生（再生スレッド）」の 2 段の列で回す。
 //! 1 発言目を再生している間に次の発言を合成するので、2 発言目からは待たない。
@@ -276,6 +276,15 @@ fn synth_loop(
     muted: Arc<AtomicBool>,
     epoch: Arc<AtomicU64>,
 ) {
+    // 最初の一言を待たせないよう、先にエンジンを起動しておく（失敗は、話すときに知らせる）
+    if cfg.voicevox_start
+        && !muted.load(Ordering::SeqCst)
+        && speakers
+            .values()
+            .any(|v| matches!(v, VoiceSpec::Voicevox { .. }))
+    {
+        let _ = crate::voicevox::ensure(&cfg);
+    }
     let mut counter: u64 = 0;
     for (u, ep) in rx {
         let stale = || ep != epoch.load(Ordering::SeqCst);
@@ -348,18 +357,25 @@ fn synth_loop(
                     synth_voicevox(&cfg.voicevox_url, &spoken, style, *speed, &out)
                 }
             };
-            // 失敗したら 1 回だけやり直す。割り込まれていたら作らない。
-            let ok = !stale() && (run() || (!stale() && run()));
+            // 失敗したら 1 回だけやり直す（VOICEVOX が動いていなければ、起動してから）。割り込まれていたら作らない。
+            let mut why = match spec {
+                VoiceSpec::Voicepeak { .. } => "VOICEPEAK で声を作れません",
+                VoiceSpec::Voicevox { .. } => "VOICEVOX で声を作れません",
+            }
+            .to_string();
+            let mut ok = !stale() && run();
+            if !ok && !stale() {
+                let ready = match spec {
+                    VoiceSpec::Voicepeak { .. } => Ok(()),
+                    VoiceSpec::Voicevox { .. } => crate::voicevox::ensure(&cfg),
+                };
+                match ready {
+                    Ok(()) => ok = !stale() && run(),
+                    Err(e) => why = e,
+                }
+            }
             if ok || !stale() {
-                note_result(
-                    ok,
-                    match spec {
-                        VoiceSpec::Voicepeak { .. } => "VOICEPEAK で声を作れません",
-                        VoiceSpec::Voicevox { .. } => {
-                            "VOICEVOX につながりません。VOICEVOX を起動すると声が出ます"
-                        }
-                    },
-                );
+                note_result(ok, &why);
             }
             let _ = ptx.send(PlayItem {
                 wav: ok.then_some(out),
@@ -519,7 +535,7 @@ fn synth_voicevox(base: &str, text: &str, style: u32, speed: Option<f32>, out: &
     match r.and_then(|wav| std::fs::write(out, wav).map_err(|e| e.to_string())) {
         Ok(()) => true,
         Err(e) => {
-            eprintln!("[声] VOICEVOX で作れませんでした: {e}（VOICEVOX を起動していますか）");
+            eprintln!("[声] VOICEVOX で作れませんでした: {e}");
             false
         }
     }
@@ -1149,6 +1165,7 @@ mod tests {
             .port();
         let cfg = VoiceConfig {
             voicevox_url: format!("http://127.0.0.1:{port}"),
+            voicevox_start: false,
             tmp_dir: Some(std::env::temp_dir().join(format!("daa-novoice-{port}"))),
             ..Default::default()
         };

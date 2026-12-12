@@ -36,7 +36,7 @@ pub enum VoiceSpec {
         #[serde(default)]
         emotions: Vec<String>,
     },
-    /// VOICEVOX エンジンの HTTP API（各自で入れて起動しておく。既定 127.0.0.1:50021）
+    /// VOICEVOX エンジンの HTTP API（各自で入れておく。既定 127.0.0.1:50021）
     Voicevox {
         /// 話者（スタイル）の ID（`/speakers` で見られる）
         speaker: u32,

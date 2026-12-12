@@ -31,6 +31,7 @@ pub mod sync;
 pub mod sys;
 pub mod ui_bridge;
 pub mod voice;
+pub mod voicevox;
 
 #[cfg(windows)]
 pub mod gui;

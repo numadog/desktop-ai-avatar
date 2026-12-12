@@ -66,8 +66,13 @@ news_feeds = []
 [voice]
 enabled = true
 voicepeak_path = 'C:\Program Files\VOICEPEAK\voicepeak.exe'
-# VOICEVOX エンジン（各自で入れて起動しておく）。この PC の中（127.0.0.1 など）だけを指せる
+# VOICEVOX エンジン（各自で入れておく）。この PC の中（127.0.0.1 など）だけを指せる
 voicevox_url = "http://127.0.0.1:50021"
+# エンジンが動いていなければ、アプリが音声エンジンだけを窓なしで起動し、アプリを終えるときに止める。
+# すでに動いているもの（VOICEVOX の画面を開いているときなど）は、そのまま使い、止めない。false で起動しない
+voicevox_start = true
+# 起動する音声エンジン（run.exe）。空なら VOICEVOX を入れた場所から探す
+voicevox_engine = ''
 # VOICEPEAK の CLI の 1 回の上限（字）
 max_chars = 140
 # gateway が intensity を付けないときの感情の強さ（0〜100）

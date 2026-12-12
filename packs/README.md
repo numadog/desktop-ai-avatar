@@ -67,7 +67,7 @@ narrator = "<ナレーター名>"                            # voicepeak.exe --l
 emotions = ["happy", "fun", "angry", "sad"]           # voicepeak.exe --list-emotion "<名前>"
 ```
 
-VOICEVOX（エンジンを各自で入れて起動しておく。設定の `voice.voicevox_url`、既定 127.0.0.1:50021。PC の外は指せません）:
+VOICEVOX（各自で入れておく。エンジンはアプリが起動する。設定の `voice.voicevox_url`、既定 127.0.0.1:50021。PC の外は指せません）:
 
 ```toml
 [voice]
