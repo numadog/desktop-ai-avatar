@@ -1,0 +1,148 @@
+# 試験用の決まり文句（本物のキャラではない。src の試験が使う）
+# 各項目は [感情, 文] の並び。{h} などの差し込みは README の表のとおり。
+
+signal_open = [
+  ["neutral", "{h}時になったよ。"],
+  ["neutral", "{h}時をお知らせするね。"],
+  ["happy", "ちょうど{h}時だよ。"],
+]
+welcome_open = [
+  ["happy", "おかえり。"],
+  ["happy", "あ、戻ってきた。おかえり。"],
+]
+welcome_comment = [
+  ["neutral", "{away}くらい席を外してたね。"],
+  ["happy", "続き、がんばろうね。"],
+]
+game_start_open = [
+  ["happy", "お、{name}やるんだ。"],
+  ["neutral", "{name}だね。"],
+]
+game_start_comment = [
+  ["neutral", "楽しんでね。でも、熱くなりすぎないように。"],
+  ["neutral", "長くなりそうなら、途中で声をかけるね。"],
+]
+game_long_open = [
+  ["neutral", "{name}、もう{time}続けてるよ。"],
+  ["neutral", "はじめてから、もう{time}だね。"],
+]
+game_long_comment = [
+  ["neutral", "いったん休憩して、目と肩を休めようね。"],
+  ["neutral", "きりのいいところで、ひと休みしよう。"],
+]
+chatter_solo = [
+  ["neutral", "根を詰めすぎないでね。ちょっと深呼吸しよう。"],
+  ["happy", "何かあったら、いつでも話しかけてね。"],
+  ["neutral", "ちゃんと水分とってる？"],
+]
+notice_direct = [
+  ["neutral", "{sender}からメッセージが来てるよ。"],
+  ["neutral", "{sender}から連絡だよ。"],
+]
+notice_direct_many = [
+  ["neutral", "{sender}から{n}件、メッセージが来てるよ。"],
+]
+notice_group = [
+  ["neutral", "{group}に、{sender}の書き込みだよ。"],
+]
+notice_channel = [
+  ["neutral", "{server}の{channel}で、{sender}が書いてるよ。"],
+]
+notice_body = [
+  ["neutral", "読むね。「{body}」"],
+  ["neutral", "「{body}」って書いてあるよ。"],
+]
+notice_body_last = [
+  ["neutral", "いちばん新しいのを読むね。「{body}」"],
+]
+notice_announce = [
+  ["neutral", "お知らせだよ。{body}"],
+]
+notice_other = [
+  ["neutral", "{app}から通知が来てるよ。"],
+]
+notice_other_body = [
+  ["neutral", "{title}。{body}"],
+]
+notice_needs_reply = [
+  ["neutral", "返事を待ってるみたい。"],
+]
+notice_summary = [
+  ["neutral", "通知が{n}件来てるよ。"],
+]
+notice_summary_who = [
+  ["neutral", "{names}からだね。画面で見てみて。"],
+]
+notice_playing = [
+  ["neutral", "{sender}が{game}を遊び始めたよ。"],
+  ["happy", "{sender}、{game}を始めたみたい。"],
+]
+notice_playing_noname = [
+  ["neutral", "{sender}がゲームを始めたみたい。"],
+]
+notice_playing_comment = [
+  ["happy", "楽しそうだね。"],
+  ["neutral", "声をかけてみたら？"],
+]
+
+[[signal_comment]]
+from = 0
+to = 0
+lines = [
+  ["neutral", "日付が変わったね。明日に響かないうちに寝ようね。"],
+]
+
+[[signal_comment]]
+from = 1
+to = 4
+lines = [
+  ["neutral", "もう遅いよ。そろそろ寝たほうがいいんじゃない？"],
+  ["neutral", "夜ふかしは体に悪いよ。きりのいいところで休もうね。"],
+]
+
+[[signal_comment]]
+from = 5
+to = 9
+lines = [
+  ["happy", "おはよう。朝ごはんはちゃんと食べた？"],
+  ["happy", "今日もいい一日にしようね。"],
+]
+
+[[signal_comment]]
+from = 10
+to = 11
+lines = [
+  ["neutral", "午前のうちに、やることをひとつ片づけちゃおう。"],
+  ["neutral", "画面ばっかり見てないで、ちょっと目を休めてね。"],
+]
+
+[[signal_comment]]
+from = 12
+to = 12
+lines = [
+  ["happy", "お昼の時間だよ。ちゃんと食べてね。"],
+]
+
+[[signal_comment]]
+from = 13
+to = 17
+lines = [
+  ["neutral", "午後もほどほどにがんばろうね。"],
+  ["neutral", "水分、ちゃんととってる？"],
+]
+
+[[signal_comment]]
+from = 18
+to = 20
+lines = [
+  ["neutral", "そろそろ晩ごはんの時間だね。"],
+  ["happy", "今日もおつかれさま。"],
+]
+
+[[signal_comment]]
+from = 21
+to = 23
+lines = [
+  ["neutral", "明日の準備は大丈夫？"],
+  ["neutral", "寝る時間も考えておいてね。"],
+]

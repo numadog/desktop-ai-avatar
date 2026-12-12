@@ -1,0 +1,23 @@
+[package]
+name = "desktop-ai-avatar"
+version = "0.1.0"
+edition = "2024"
+description = "Windows desktop avatar that talks with your AI (OpenAI-compatible API) and speaks with VOICEVOX"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/numadog/desktop-ai-avatar"
+publish = false
+
+[dependencies]
+png = "0.18"
+psd = "0.3.5"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2.3"
+windows = { version = "0.101.0", features = ["Devices_Geolocation", "Foundation", "Media", "Media_Control", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_Controls", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Console", "Win32_Security", "Win32_System_SystemInformation", "Win32_Networking_WinHttp", "Win32_Security_Cryptography", "Win32_Graphics_Dwm", "Win32_System_WindowsProgramming", "Win32_System_RemoteDesktop", "Win32_System_Power", "Win32_System_SystemServices"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

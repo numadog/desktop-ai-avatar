@@ -1,0 +1,242 @@
+# 試験用の決まり文句（本物のキャラではない。src の試験が使う）
+# 各項目は [感情, 文] の並び。{h} などの差し込みは README の表のとおり。
+
+signal_open = [
+  ["neutral", "{h}時だよ。"],
+  ["neutral", "{h}時になったよ。"],
+  ["happy", "あ、{h}時。"],
+]
+welcome_open = [
+  ["happy", "あ、おかえり。"],
+  ["happy", "おかえりなさい。"],
+]
+welcome_comment = [
+  ["neutral", "{away}くらい、いなかったね。"],
+  ["happy", "クロ、ちゃんと待ってたよ。"],
+]
+game_start_open = [
+  ["happy", "あ、{name}だ。"],
+  ["neutral", "{name}、はじめるの？"],
+]
+game_start_comment = [
+  ["happy", "クロ、見ててもいい？"],
+  ["happy", "がんばってね。"],
+]
+game_long_open = [
+  ["neutral", "{name}、もう{time}もしてるよ。"],
+  ["neutral", "ねえ、はじめてから{time}たったよ。"],
+]
+game_long_comment = [
+  ["sad", "ちょっと休憩しよ？目、つかれちゃうよ。"],
+  ["neutral", "お水のんで、のびーってしよ。"],
+]
+chatter_solo = [
+  ["neutral", "ねえ、ちょっとだけ休憩しない？"],
+  ["happy", "クロ、ここでずっと見てるからね。"],
+  ["neutral", "なにか、お話しする？"],
+]
+notice_direct = [
+  ["happy", "{sender}から、メッセージだよ。"],
+  ["neutral", "あ、{sender}からメッセージ。"],
+]
+notice_direct_many = [
+  ["neutral", "{sender}から、メッセージが{n}件来てるよ。"],
+]
+notice_group = [
+  ["neutral", "{group}で、{sender}がお話ししてるよ。"],
+]
+notice_channel = [
+  ["neutral", "{server}の{channel}に、{sender}の書き込みだよ。"],
+]
+notice_body = [
+  ["neutral", "えっと、「{body}」だって。"],
+  ["neutral", "「{body}」だって。"],
+]
+notice_body_last = [
+  ["neutral", "最後のは、「{body}」だって。"],
+]
+notice_announce = [
+  ["neutral", "お知らせだよ。{body}"],
+]
+notice_other = [
+  ["neutral", "{app}から、お知らせだよ。"],
+]
+notice_other_body = [
+  ["neutral", "{title}。{body}"],
+]
+notice_needs_reply = [
+  ["neutral", "返事を待ってるみたい。"],
+]
+notice_summary = [
+  ["neutral", "通知が、{n}件もたまってるよ。"],
+]
+notice_summary_who = [
+  ["neutral", "{names}からだよ。"],
+]
+notice_playing = [
+  ["happy", "{sender}が、{game}を始めたよ。"],
+  ["neutral", "あ、{sender}が{game}を遊んでる。"],
+]
+notice_playing_noname = [
+  ["neutral", "{sender}が、ゲームを始めたよ。"],
+]
+notice_playing_comment = [
+  ["happy", "楽しそう。"],
+  ["neutral", "クロも、やってみたいな。"],
+]
+
+[[signal_comment]]
+from = 0
+to = 0
+lines = [
+  ["neutral", "今日が、きのうになっちゃった。"],
+]
+
+[[signal_comment]]
+from = 1
+to = 4
+lines = [
+  ["sad", "クロ、ちょっとねむい…。"],
+  ["neutral", "まだ起きてるの？夜ふかしさんだね。"],
+]
+
+[[signal_comment]]
+from = 5
+to = 9
+lines = [
+  ["happy", "おはよう。今日もいっしょにがんばろうね。"],
+  ["neutral", "朝ごはん、たべた？"],
+]
+
+[[signal_comment]]
+from = 10
+to = 11
+lines = [
+  ["neutral", "お昼まで、あとすこし。"],
+  ["fun", "クロは、おやつのこと考えてた。"],
+]
+
+[[signal_comment]]
+from = 12
+to = 12
+lines = [
+  ["sad", "おなかすいた…。お昼ごはんにしよ？"],
+]
+
+[[signal_comment]]
+from = 13
+to = 17
+lines = [
+  ["neutral", "ちょっと眠くなる時間だね。"],
+  ["fun", "おやつの時間、まだかな。"],
+]
+
+[[signal_comment]]
+from = 18
+to = 20
+lines = [
+  ["happy", "晩ごはん、なにかな。"],
+  ["neutral", "外、もう暗くなったね。"],
+]
+
+[[signal_comment]]
+from = 21
+to = 23
+lines = [
+  ["neutral", "お風呂、入った？"],
+  ["neutral", "クロは、そろそろパジャマに着替えようかな。"],
+]
+
+[[duo]]
+lines = [
+  ["shiro", "neutral", "クロ、さっきから静かだね。"],
+  ["kuro", "happy", "えへへ、ずっと画面を見てた。"],
+  ["shiro", "happy", "じゃあ、みんなでちょっと伸びをしよっか。"],
+]
+
+[[duo]]
+lines = [
+  ["kuro", "neutral", "ねえシロ、今日なにかいいことあった？"],
+  ["shiro", "happy", "うーん、クロとお話しできたことかな。"],
+  ["kuro", "happy", "えへへ。"],
+]
+
+[[duo]]
+lines = [
+  ["shiro", "neutral", "ちゃんと水分とってる？"],
+  ["kuro", "happy", "クロは、さっきお水のんだよ。"],
+  ["shiro", "happy", "えらいね。あなたも一口どうぞ。"],
+]
+
+[[duo]]
+lines = [
+  ["kuro", "neutral", "肩、こってない？"],
+  ["shiro", "neutral", "ずっと同じ姿勢だと固まっちゃうからね。ちょっと回してみて。"],
+]
+
+[[duo]]
+lines = [
+  ["kuro", "happy", "シロ、しりとりしよ？"],
+  ["shiro", "fun", "いいよ。じゃあ、りんご。"],
+  ["kuro", "neutral", "ご…ごはん。あっ。"],
+  ["shiro", "fun", "クロの負けだね。"],
+]
+
+[[duo]]
+lines = [
+  ["kuro", "neutral", "シロ、晩ごはん何がいい？"],
+  ["shiro", "neutral", "うーん、寒いからあったかいのがいいな。"],
+  ["kuro", "happy", "じゃあ、お鍋！"],
+  ["shiro", "fun", "いいね。クロは何鍋が好き？"],
+  ["kuro", "happy", "クロは、キムチ鍋。"],
+  ["shiro", "neutral", "からいの大丈夫だっけ？"],
+  ["kuro", "sad", "……ちょっとだけ、まろやかにして。"],
+  ["shiro", "happy", "ふふ、じゃあ豆乳も入れようね。"],
+]
+
+[[duo]]
+lines = [
+  ["shiro", "neutral", "ねえ、クロ。最近ハマってることある？"],
+  ["kuro", "happy", "あるよ。寝る前にお星さまの動画見てるの。"],
+  ["shiro", "happy", "へえ、きれいなやつ？"],
+  ["kuro", "fun", "うん。でも途中で寝ちゃうから、最後まで見たことない。"],
+  ["shiro", "fun", "それ、眠くなる動画として優秀だね。"],
+  ["kuro", "neutral", "シロも一緒に見る？"],
+  ["shiro", "happy", "うん、今度いっしょに寝落ちしよっか。"],
+]
+
+[[duo]]
+lines = [
+  ["kuro", "neutral", "ねえ、もし一日だけ何でもできるなら、何する？"],
+  ["shiro", "neutral", "うーん……一日中ゆっくりお風呂に入るかな。"],
+  ["kuro", "fun", "ふやけちゃうよ。"],
+  ["shiro", "fun", "じゃあ、クロは？"],
+  ["kuro", "happy", "クロは、空を飛んでみたい。"],
+  ["shiro", "happy", "いいね。どこまで行くの？"],
+  ["kuro", "neutral", "雲の上まで。お布団みたいか確かめる。"],
+  ["shiro", "fun", "残念だけど、たぶん冷たくて濡れてるよ。"],
+  ["kuro", "sad", "……夢がない。"],
+]
+
+[[duo]]
+lines = [
+  ["shiro", "neutral", "そういえば、明日の天気どうだっけ。"],
+  ["kuro", "neutral", "クロは知らない。"],
+  ["shiro", "fun", "だよね。あとで調べておこうか。"],
+  ["kuro", "happy", "晴れたら、お散歩したいな。"],
+  ["shiro", "happy", "いいね。あったかい飲み物も持っていこう。"],
+  ["kuro", "happy", "ココアがいい。"],
+  ["shiro", "neutral", "はいはい。ちゃんと手袋もしてね。"],
+]
+
+[[duo]]
+lines = [
+  ["kuro", "neutral", "シロ、クロのいいところ、三つ言って。"],
+  ["shiro", "fun", "急にどうしたの？"],
+  ["kuro", "neutral", "いいから。"],
+  ["shiro", "happy", "えっと、素直なところ。がんばりやさんなところ。"],
+  ["kuro", "happy", "あとひとつ。"],
+  ["shiro", "fun", "……おやつを分けてくれるところ。"],
+  ["kuro", "angry", "最後だけ、シロの都合だ。"],
+  ["shiro", "happy", "ふふ、ばれた？"],
+]

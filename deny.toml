@@ -1,0 +1,21 @@
+# 依存クレートの決まり（cargo-deny。CI の deps で確かめる）。
+[graph]
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+# 弱点の見つかった版・取り下げられた版は使わない。手入れの終わった知らせは、直に使っているものだけ
+yanked = "deny"
+unmaintained = "workspace"
+
+[licenses]
+# GPL 系は入れない。足すときは THIRD-PARTY.md も合わせる
+allow = ["MIT", "Apache-2.0", "Zlib", "Unicode-3.0"]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+
+[sources]
+# crates.io だけから取得する
+unknown-registry = "deny"
+unknown-git = "deny"

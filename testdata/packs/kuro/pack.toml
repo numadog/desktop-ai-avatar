@@ -1,0 +1,64 @@
+# 試験用のキャラ（本物のキャラではない。src の試験が使う）
+name = "クロ"
+full_name = "黒田クロ"
+color = "#C83E74"
+order = 1
+stt_hint = "クロ"
+psd = 'no-such.psd'
+
+[voice]
+engine = "voicepeak"
+narrator = "Test Kuro"
+emotions = ["happy", "fun", "angry", "sad", "crying"]
+# 表情表（レイヤー名は例。キーは「グループ/レイヤー」、候補を並べるとあるものを使う）
+[face]
+body = ["体"]
+blink = ["目/閉じ目"]
+
+[faces.idle]
+brow = ["眉/普通眉"]
+eyes = ["目/普通目"]
+cheek = ["ほっぺ/ほっぺ基本", "ほっぺ/ほっぺ"]
+mouth = [["口/ほほえみ"], ["口/あは"], ["口/あはー"]]
+
+[faces.listening]
+eyes = ["目/カメラ目線", "目/普通目"]
+
+[faces.thinking]
+brow = ["眉/困り眉"]
+eyes = ["目/普通目2", "目/普通目"]
+mouth = [["口/ん", "口/む", "口/んむ"], ["口/えー", "口/え"], ["口/あえー"]]
+
+[faces.happy]
+eyes = ["目/にっこり"]
+can_blink = false
+cheek = ["ほっぺ/ほっぺ赤め"]
+
+[faces.fun]
+eyes = ["目/><", "目/にっこり"]
+can_blink = false
+cheek = ["ほっぺ/ほっぺ赤め"]
+mouth = [["口/あは"], ["口/あは"], ["口/あはー"]]
+
+[faces.angry]
+brow = ["眉/怒り眉"]
+eyes = ["目/ジト目"]
+mouth = [["口/んむ", "口/む"], ["口/えー", "口/え"], ["口/あえー"]]
+
+[faces.sad]
+brow = ["眉/困り眉"]
+eyes = ["目/普通目2", "目/普通目"]
+mouth = [["口/んむ", "口/む"], ["口/えー", "口/え"], ["口/お"]]
+
+[faces.crying]
+brow = ["眉/困り眉"]
+eyes = ["目/><"]
+can_blink = false
+mouth = [["口/んむ", "口/む"], ["口/えー", "口/え"], ["口/あえー"]]
+extra = ["涙"]
+
+[faces.sulky]
+brow = ["眉/怒り眉"]
+eyes = ["目/ジト目"]
+cheek = ["ほっぺ/ほっぺ赤め"]
+mouth = [["口/む", "口/んむ"], ["口/Δ", "口/え", "口/えー"], ["口/えー", "口/え"]]

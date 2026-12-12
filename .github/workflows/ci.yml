@@ -1,0 +1,76 @@
+# PR と main の試験。秘密（secrets）は使わず、リポジトリは読むだけの権限で動かす。
+# 使う部品（uses）は、タグではなくコミットの番号で固定する（タグは後から中身を変えられるため。更新は Dependabot が PR で知らせる）。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # 依存クレートに新しい弱点が見つかっていないかを、毎週月曜に調べる
+  schedule:
+    - cron: "17 21 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # 手元と同じ版で確かめる（新しい版の clippy の指摘で急に失敗しないように）
+  RUST_VERSION: "1.100.1"
+
+jobs:
+  test:
+    name: test
+    if: github.event_name != 'schedule'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust を用意する
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt,clippy
+          rustup default "$RUST_VERSION"
+      - name: 書式
+        run: cargo fmt --check
+      - name: clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: 試験
+        run: cargo test --locked
+      - name: ライセンスの一覧
+        shell: powershell
+        run: .\installer\licenses.ps1 -Check
+      - name: 配布用のビルド
+        run: cargo build --locked --release
+
+  deps:
+    name: deps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 見つかっている弱点・使ってよいライセンス・取得元（deny.toml）
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check
+
+  files:
+    name: files
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 入れてはいけないファイルが混じっていないか
+        run: bash .github/check-files.sh

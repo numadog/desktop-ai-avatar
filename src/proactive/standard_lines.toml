@@ -1,0 +1,22 @@
+# 標準の決まり文句。
+# 通知は、パックの lines.toml に書いていない項目をこれで読む。時報・おかえり・ゲームは、決まり文句が無く、AI にも頼めなかったときに使う。
+# どのキャラクターが言っても不自然にならないように、口調の出ない短い言い方だけにする。
+notice_direct = [["neutral", "{sender}からメッセージ。"]]
+notice_direct_many = [["neutral", "{sender}からメッセージが{n}件。"]]
+notice_group = [["neutral", "{group}で、{sender}からメッセージ。"]]
+notice_channel = [["neutral", "{server}の{channel}で、{sender}からメッセージ。"]]
+notice_body = [["neutral", "「{body}」"]]
+notice_body_last = [["neutral", "最後は、「{body}」"]]
+notice_announce = [["neutral", "{body}"]]
+notice_other = [["neutral", "{app}から通知。{title}"]]
+notice_other_body = [["neutral", "「{body}」"]]
+notice_needs_reply = [["neutral", "返事待ちの通知。"]]
+notice_summary = [["neutral", "通知が{n}件。"]]
+notice_summary_who = [["neutral", "{names}から。"]]
+notice_playing = [["neutral", "{sender}が、{game}を開始。"]]
+notice_playing_noname = [["neutral", "{sender}が、ゲームを開始。"]]
+signal_open = [["neutral", "いま、{h}時。"]]
+welcome_open = [["neutral", "おかえり。"]]
+game_start_open = [["neutral", "{name}、スタート。"]]
+game_long_open = [["neutral", "{name}、もう{time}。"]]
+game_long_comment = [["neutral", "そろそろ休憩。"]]

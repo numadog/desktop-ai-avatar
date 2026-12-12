@@ -1,0 +1,24 @@
+# build output
+/target/
+
+# character art and voices: never commit (redistribution is prohibited by their terms; docs/characters.md)
+*.psd
+*.wav
+*.zip
+*.psb
+/packs/**/*.png
+/packs/**/*.jpg
+/packs/*/assets/
+/packs/*/walk-frames/
+/packs/*/aizuchi/
+
+# local settings and secrets
+config.toml
+!/.cargo/config.toml
+*.local.toml
+.env
+*.key
+*_api_key.txt
+
+# AI と一緒に用意する、自分用の設定・人格（AGENTS.md）
+/my/

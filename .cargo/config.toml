@@ -1,0 +1,4 @@
+# C ランタイム（VCRUNTIME140.dll など）を exe に組み込む。
+# インストール先の PC に Visual C++ 再頒布パッケージが無くても動くように（管理者権限なしで導入するため）。
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

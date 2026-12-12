@@ -1,0 +1,84 @@
+# 春日部つむぎ（声: VOICEVOX、立ち絵: akihiyo さんの「立ち春日部つむぎ素材」）
+# 立ち絵・声はこのリポジトリに入っていません。取り方と規約は docs/characters.md。
+# このファイル（表情の対応表など）は MIT OR Apache-2.0。キャラクターと立ち絵の権利は、それぞれの権利者にあります。
+name = "つむぎ"
+full_name = "春日部つむぎ"
+color = "#8A6A00"
+order = 2
+stt_hint = "つむぎ"
+credit = ["VOICEVOX:春日部つむぎ", "立ち絵:akihiyo"]
+# 素材フォルダ（設定の assets_dir）の「春日部立ち素材」に tsumugi.psd を置く
+psd = '%ASSETS%\春日部立ち素材\tsumugi.psd'
+
+[voice]
+engine = "voicevox"
+# スタイル ID（ノーマル = 8。http://127.0.0.1:50021/speakers で確かめられる）
+speaker = 8
+
+# 表情表（PSD のレイヤー名。キーは「グループ/レイヤー」、グループ名だけならその中を全部重ねる）
+[face]
+body = ["体"]
+blink = ["目/28"]
+
+[faces.idle]
+brow = ["眉/2"]
+eyes = ["目/7"]
+mouth = [["口/5"], ["口/1"], ["口/2"]]
+
+[faces.listening]
+eyes = ["目/16"]
+
+[faces.thinking]
+brow = ["眉/4"]
+eyes = ["目/8"]
+mouth = [["口/11"], ["口/4"], ["口/1"]]
+
+[faces.happy]
+eyes = ["目/4"]
+can_blink = false
+cheek = ["その他/頬紅"]
+mouth = [["口/8"], ["口/1"], ["口/2"]]
+
+[faces.fun]
+eyes = ["目/26"]
+can_blink = false
+mouth = [["口/8"], ["口/1"], ["口/3"]]
+
+[faces.surprised]
+eyes = ["目/31"]
+can_blink = false
+mouth = [["口/13"], ["口/13"], ["口/13"]]
+
+[faces.angry]
+brow = ["眉/6"]
+eyes = ["目/9"]
+mouth = [["口/10"], ["口/12"], ["口/13"]]
+
+[faces.sulky]
+brow = ["眉/5"]
+eyes = ["目/12"]
+mouth = [["口/10"], ["口/4"], ["口/1"]]
+
+[faces.sad]
+brow = ["眉/3"]
+eyes = ["目/17"]
+mouth = [["口/6"], ["口/12"], ["口/12"]]
+
+[faces.crying]
+brow = ["眉/3"]
+eyes = ["目/28"]
+can_blink = false
+mouth = [["口/6"], ["口/12"], ["口/13"]]
+extra = ["その他/汗"]
+
+# ここから下は歩き回るモードの動きだけで使う顔（AI には渡らない）
+[faces.sleepy]
+brow = ["眉/4"]
+eyes = ["目/18"]
+mouth = [["口/9"], ["口/4"], ["口/1"]]
+
+[faces.dejected]
+brow = ["眉/3"]
+eyes = ["目/9"]
+mouth = [["口/6"], ["口/6"], ["口/6"]]
+extra = ["その他/影"]
