@@ -21,7 +21,7 @@
 - 声: 商用・非商用とも可、申請不要、クレジット表記が必要。キャラクターイメージの改変は可。
 - 禁止事項: 公序良俗に反する行為、第三者に不利益・損害を与える行為、特定の思想・団体に当たる行為、不適切と判断する行為。
 - 立ち絵: akihiyo さんの「立ち冥鳴ひまり素材」（下の「akihiyo さんの立ち絵」）
-  - このアプリでの置き場所: 立ち絵のフォルダ（既定 `%USERPROFILE%\Documents\desktop-ai-avatar\素材`。設定の `assets_dir` で変えられる）の `冥鳴立ち素材\himari.psd`。
+  - このアプリでの置き場所: 立ち絵のフォルダ（既定 `%USERPROFILE%\Documents\desktop-ai-avatar\素材`、ポータブル版は `data\素材`。設定の `assets_dir` で変えられる）の `冥鳴立ち素材\himari.psd`。
     パックは `packs/himari/pack.toml`（スタイル ID 14 = ノーマル）
 - クレジット（声）: `VOICEVOX:冥鳴ひまり`
 

@@ -3,8 +3,8 @@
 //! ユーザーの PC が何台あっても同じように話せるよう、記録と辞書はサーバーに置いて共有する。
 //! ここには、その部品を置く:
 //! - 記録の 1 件（`history_add` の event）を作る。重複を落とす `eid` は中身だけから作る（SHA-256 の先頭 16 字。時刻は入れない）
-//! - つながっていない間の記録の控え（`%LOCALAPPDATA%\desktop-ai-avatar\history_outbox.json`）
-//! - 読み方の辞書の写し（`%LOCALAPPDATA%\desktop-ai-avatar\readings.json`）。読み上げ（voice.rs）が使う
+//! - つながっていない間の記録の控え（記録のフォルダ（paths.rs）の `history_outbox.json`）
+//! - 読み方の辞書の写し（記録のフォルダ（paths.rs）の `readings.json`）。読み上げ（voice.rs）が使う
 //!
 //! 通知の本文は記録に入れない（`eid` のハッシュにだけ使う）。
 
@@ -28,10 +28,7 @@ pub fn device_name() -> String {
 }
 
 fn local_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("desktop-ai-avatar")
+    crate::paths::local_dir()
 }
 
 // ── 時刻 ──

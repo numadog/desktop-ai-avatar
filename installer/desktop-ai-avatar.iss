@@ -10,18 +10,11 @@
 
 #define AppName "desktop-ai-avatar"
 #define AppVer "0.1.0"
+; 聞き取り（whisper.cpp とモデル）の取得元と SHA-256
+#include "whisper-files.txt"
 #ifndef VcCrtDir
   #error VcCrtDir（Visual C++ ランタイムの再頒布用フォルダ）を /DVcCrtDir=... で渡してください（build.ps1 が渡します）
 #endif
-
-; whisper.cpp（公式リリース b5907）と聞き取りのモデル（large-v3-turbo q5_0）
-#define WhisperCudaUrl "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-12.4.0-x64.zip"
-#define WhisperCudaSha "34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039"
-#define WhisperCpuUrl "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip"
-#define WhisperCpuSha "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b"
-#define ModelName "ggml-large-v3-turbo-q5_0.bin"
-#define ModelUrl "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin"
-#define ModelSha "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
 
 [Setup]
 AppId={{E89D47A8-7F15-42F2-A5D0-9E636471DE40}

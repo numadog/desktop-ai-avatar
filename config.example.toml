@@ -1,15 +1,18 @@
-# desktop-ai-avatar の設定例。使うときは %APPDATA%\desktop-ai-avatar\config.toml にコピーして書き換える。
+# desktop-ai-avatar の設定例。使うときは「設定のフォルダ」に config.toml の名前でコピーして書き換える。
+#   設定のフォルダ: %APPDATA%\desktop-ai-avatar\（ポータブル版はアプリのフォルダの data\）
+#   記録のフォルダ: %LOCALAPPDATA%\desktop-ai-avatar\（ポータブル版は同じ data\）
 # ファイルが無ければ、ここに書いてある値（既定値）で動く。書いた項目だけが上書きされる。
+# 相対パスは、設定のフォルダから見る。
 
 # 会話の相手: openai（OpenAI 互換の API。下の [openai]）/ gateway（SSH の先の自作サーバー。上級者向け。下の host など）
 backend = "openai"
 
-# キャラクターパックの置き場所。省略時は exe の隣の packs\ → %APPDATA%\desktop-ai-avatar\packs\ の順に探す
+# キャラクターパックの置き場所。省略時は exe の隣の packs\ → 設定のフォルダの packs\ の順に探す
 # 書き方は packs\README.md
 # packs_dir = 'D:\my-packs'
 # 素材フォルダ（立ち絵・相づちの声。再配布できないので各自で用意する）。パックのパスの %ASSETS% になる。
-# 省略時は 書類\desktop-ai-avatar\素材
-# assets_dir = 'C:\Users\<ユーザー名>\Documents\desktop-ai-avatar\素材'
+# 省略時は C:\Users\<ユーザー名>\Documents\desktop-ai-avatar\素材（ポータブル版は data\素材）
+# assets_dir = 'D:\立ち絵'
 
 # backend = "gateway" のときだけ: ~/.ssh/config の Host と、つながらないときに試す Host
 # host = "myserver"
@@ -36,7 +39,7 @@ base_url = "http://127.0.0.1:8080/v1"
 model = ""
 # API キーを 1 行だけ書いたファイル（チャットや git には貼らない）。この PC の中のサーバーなら要らない。
 # 環境変数 DESKTOP_AI_AVATAR_API_KEY でもよい。キーは https でない限り PC の外へは送らない
-# api_key_file = 'C:\Users\<ユーザー名>\AppData\Roaming\desktop-ai-avatar\openai_api_key.txt'
+# api_key_file = 'openai_api_key.txt'
 # 返事のばらつき。書かなければ送らない（相手の既定になる）。Claude の新しいモデルなど、受け付けない相手がある
 # temperature = 0.8
 # 返事 1 回の長さの上限（トークン。考えるモデルでは、考える分も含む）
@@ -48,7 +51,7 @@ json_mode = true
 # 人格の前に足す指示（1 行で足りるもの。人格や呼び方は、このファイルの隣の persona\ に書く。packs\README.md）
 system_extra = ""
 
-# backend = "openai" のとき、手元に覚えておくこと（置き場所は %LOCALAPPDATA%\desktop-ai-avatar\local）
+# backend = "openai" のとき、手元に覚えておくこと（置き場所は、記録のフォルダの local\）
 [local]
 # 出来事の記録・読み方の辞書・語録・会話の記憶を残して使う。false なら何も残さない
 enabled = true
@@ -72,7 +75,7 @@ default_intensity = 50
 # 読み上げの音量（%、0〜200）。100 で VOICEPEAK などが作ったそのままの大きさ。100 より上は音が割れない所まで。
 # 常駐版ではタスクトレイの「読み上げの音量」で選んだ方が優先（state.json に残る）
 volume = 100
-# 一時 WAV の置き場所（省略時 %LOCALAPPDATA%\desktop-ai-avatar\tmp）
+# 一時 WAV の置き場所（省略時は、記録のフォルダの tmp\）
 # tmp_dir = 'D:\tmp\desktop-ai-avatar'
 
 
@@ -136,11 +139,12 @@ ledges = true
 [stt]
 enabled = true
 # 使うマイク（名前の一部でよい。例 "NVIDIA Broadcast"）。書かなければ Windows の既定のマイク。
-# 常駐版ではタスクトレイの「マイク」で選んだものが優先される（%APPDATA%\desktop-ai-avatar\state.json に保存）。
+# 常駐版ではタスクトレイの「マイク」で選んだものが優先される（設定のフォルダの state.json に保存）。
 # 一覧: desktop-ai-avatar-cli.exe --list-mics
 # device = "NVIDIA Broadcast"
-whisper_cli = 'C:\Users\<ユーザー名>\AppData\Local\desktop-ai-avatar\whisper\bin\Release\whisper-cli.exe'
-model = 'C:\Users\<ユーザー名>\AppData\Local\desktop-ai-avatar\whisper\models\ggml-large-v3-turbo-q5_0.bin'
+# whisper-cli とモデルの場所。省略時は、記録のフォルダの whisper\bin\Release\whisper-cli.exe と whisper\models\ggml-large-v3-turbo-q5_0.bin
+# whisper_cli = 'D:\whisper\whisper-cli.exe'
+# model = 'D:\whisper\ggml-large-v3-turbo-q5_0.bin'
 language = "ja"
 # 聞き間違えやすい言葉（名前など）を先に教える。空ならパックの名前（stt_hint）から作る
 prompt = ""
@@ -214,14 +218,14 @@ summarize_at = 4
 # "LINE" = "LINE"
 
 # Steam のフレンドが遊び始めたら知らせる（「○○さんが、△△を始めたよ」）
-# 鍵（Web API キー）は https://steamcommunity.com/dev/apikey で取り、%APPDATA%\desktop-ai-avatar\steam_api_key.txt に書く
+# 鍵（Web API キー）は https://steamcommunity.com/dev/apikey で取り、設定のフォルダの steam_api_key.txt に書く
 # （チャットや git には貼らない）。鍵のファイルが無ければ何もしない。
 # 見えるのは「ゲームの詳細」を公開にしているフレンドだけ（Steam の仕様）。既定はオフ
 [steam]
 enabled = false
 # 自分の SteamID64。空なら Steam のログイン情報（config\loginusers.vdf）から引く
 steam_id = ""
-# 鍵のファイル。空なら %APPDATA%\desktop-ai-avatar\steam_api_key.txt
+# 鍵のファイル。空なら、設定のフォルダの steam_api_key.txt
 key_file = ""
 # 見に行く間隔（秒、30 以上）
 poll_secs = 60

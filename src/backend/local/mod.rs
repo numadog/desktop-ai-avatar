@@ -6,7 +6,7 @@
 //! - 反応の頼み方（react）と雑談の話題（seeds）
 //! - 急ぎの仕事（会話・反応）が来たら、裏の仕事（作り置き・読みの推定・記憶の整理）を止めて譲る（Gate）
 //!
-//! 置き場所は `%LOCALAPPDATA%\desktop-ai-avatar\local\`。会話用と反応用の 2 本の接続で同じものを使う。
+//! 置き場所は記録のフォルダ（paths.rs）の `local\`。会話用と反応用の 2 本の接続で同じものを使う。
 //! AI に渡すのは、会話や反応のたびにプロンプトへ入れる分だけ。ログには件数だけを書く。
 
 mod friends;
@@ -230,8 +230,7 @@ fn default_dir() -> Option<PathBuf> {
     if cfg!(test) {
         return None;
     }
-    std::env::var_os("LOCALAPPDATA")
-        .map(|d| PathBuf::from(d).join("desktop-ai-avatar").join("local"))
+    Some(crate::paths::local_dir().join("local"))
 }
 
 fn random(n: usize) -> usize {

@@ -1,6 +1,7 @@
 # AI とのつなぎ方
 
-このアプリは、OpenAI 互換の API（Chat Completions）に対応した AI とつながります。つなぎ先は `%APPDATA%\desktop-ai-avatar\config.toml` の `[openai]` に書きます。
+このアプリは、OpenAI 互換の API（Chat Completions）に対応した AI とつながります。つなぎ先は `config.toml` の `[openai]` に書きます。
+`config.toml` のあるフォルダ（設定のフォルダ）は、インストーラー版が `%APPDATA%\desktop-ai-avatar`、ポータブル版がアプリのフォルダの `data` です。
 料金・特典・規約は **2026-12-12 に各公式ページで確かめた内容**です。変わることがあるので、申し込む前に必ず原文を読んでください。
 
 | つなぎ先 | 向いている人 | 会話の送り先 |
@@ -39,7 +40,7 @@
 [openai]
 base_url = "https://api.anthropic.com/v1"
 model = "claude-haiku-5-5"
-api_key_file = 'C:\Users\<ユーザー名>\AppData\Roaming\desktop-ai-avatar\openai_api_key.txt'
+api_key_file = 'openai_api_key.txt'
 json_mode = false        # Claude はこのアプリの JSON 指定に対応していない（true だと 400 エラー）
 # temperature は書かない   # 新しいモデルは 1 より小さい値を受け付けない
 ```
@@ -62,7 +63,7 @@ json_mode = false        # Claude はこのアプリの JSON 指定に対応し�
 [openai]
 base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 model = "<AI Studio に出ているモデル名>"
-api_key_file = 'C:\Users\<ユーザー名>\AppData\Roaming\desktop-ai-avatar\openai_api_key.txt'
+api_key_file = 'openai_api_key.txt'
 ```
 
 - サブスクリプションが無くても無料枠のキーを作れますが、**無料枠の内容は Google の製品の改善に使われます**（[料金のページ](https://ai.google.dev/gemini-api/docs/pricing)）。
@@ -102,9 +103,9 @@ base_url = "https://ai.example.lan/v1"
 
 キーは設定ファイルにもチャットにも貼らないでください。AI にセットアップを手伝ってもらうときも、この手順だけは自分で行います。
 
-1. `%APPDATA%\desktop-ai-avatar\openai_api_key.txt` をメモ帳で作り、キーだけを 1 行書いて保存する。
-   ソースから入れた人は `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -NoBuild -ApiKey` でも作れる（入力は画面に出ない）。
-2. その場所を `api_key_file` に書く（環境変数 `DESKTOP_AI_AVATAR_API_KEY` でもよい）。
+1. 設定のフォルダに `openai_api_key.txt` をメモ帳で作り、キーだけを 1 行書いて保存する。
+   ソースから入れた人は `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -NoBuild -ApiKey`（ポータブル版は `-Portable <フォルダ>` も付ける）でも作れる（入力は画面に出ない）。
+2. `api_key_file = 'openai_api_key.txt'` と書く（相対パスは設定のフォルダから見る）。環境変数 `DESKTOP_AI_AVATAR_API_KEY` でもよい。
 
 ほかの人に見られたかもしれないときは、発行元のページでそのキーを無効にして作り直してください。
 

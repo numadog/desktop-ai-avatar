@@ -8,7 +8,7 @@
 //!   または 4 時間以上操作がなかったあとに初めて操作されたとき。1 日 3 回まで（1 日は 04:00 で区切る）。
 //!
 //! 最後に操作した時刻・途中のまとまり・今日のあいさつの回数は
-//! `%LOCALAPPDATA%\desktop-ai-avatar\rhythm.json` に控える（アプリを閉じても、次の起動で続きから数える）。
+//! 記録のフォルダ（paths.rs）の `rhythm.json` に控える（アプリを閉じても、次の起動で続きから数える）。
 
 use std::path::PathBuf;
 
@@ -63,11 +63,7 @@ pub struct Rhythm {
 impl Rhythm {
     /// 控えのファイルから読む（無ければ空）。
     pub fn load(off_mins: i64) -> Self {
-        let path = std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("desktop-ai-avatar")
-            .join("rhythm.json");
+        let path = crate::paths::local_dir().join("rhythm.json");
         let st = std::fs::read_to_string(&path)
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())

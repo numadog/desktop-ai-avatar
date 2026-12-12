@@ -1,25 +1,33 @@
 ﻿# ソースから作って、この PC（ユーザーごと。管理者権限なし）に入れる。作り直し・設定の入れ直しも同じコマンドでよい。
 #
-#   powershell -ExecutionPolicy Bypass -File .\setup.ps1 [-ApiKey] [-Stt] [-Start]
+#   powershell -ExecutionPolicy Bypass -File .\setup.ps1 [-Portable <フォルダ>] [-ApiKey] [-Stt] [-Start]
 #
+#   -Portable    ポータブル版として、このフォルダに全部まとめて置く（設定と記録は、その中の data\。スタートメニューには登録しない）
 #   -ApiKey      AI の API キーを聞いて、ファイルに保存する（画面には出さない）
 #   -Stt         音声の聞き取り（whisper.cpp とモデル）を公式の配布元から取得する。NVIDIA の GPU がある PC は約 1.3GB、無い PC は約 0.6GB
 #   -Start       終わったらアプリを起動する
 #   -NoBuild     ビルドを省く（前に作った実行ファイルを使う）
 #   -NoShortcut  スタートメニューに登録しない
 #
-# すること:
+# すること（-Portable のときは、2 と 3 の置き場所が、指定したフォルダと、その中の data\ になる）:
 #   1. cargo build --release
 #   2. %LOCALAPPDATA%\Programs\desktop-ai-avatar へ実行ファイル・文書・キャラクターパックを写す
 #   3. my\ に用意した設定（config.toml・persona\・packs\・seeds.toml）を %APPDATA%\desktop-ai-avatar へ写す
 #      （中身の違うファイルがあれば、.bak-日時 を付けて残してから）
 #   4. 診断（desktop-ai-avatar-cli --doctor）
-param([switch]$ApiKey, [switch]$Stt, [switch]$Start, [switch]$NoBuild, [switch]$NoShortcut)
+param([string]$Portable, [switch]$ApiKey, [switch]$Stt, [switch]$Start, [switch]$NoBuild, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
-$app = Join-Path $env:LOCALAPPDATA 'Programs\desktop-ai-avatar'
-$data = Join-Path $env:APPDATA 'desktop-ai-avatar'
-$whisper = Join-Path $env:LOCALAPPDATA 'desktop-ai-avatar\whisper'
+if ($Portable) {
+    $app = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Portable)
+    $data = Join-Path $app 'data'
+    $whisper = Join-Path $data 'whisper'
+    $NoShortcut = $true
+} else {
+    $app = Join-Path $env:LOCALAPPDATA 'Programs\desktop-ai-avatar'
+    $data = Join-Path $env:APPDATA 'desktop-ai-avatar'
+    $whisper = Join-Path $env:LOCALAPPDATA 'desktop-ai-avatar\whisper'
+}
 $my = Join-Path $repo 'my'
 
 function Write-Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
@@ -68,18 +76,7 @@ if (-not $NoBuild) {
 
 # 2. 本体
 Write-Step "アプリを置く: $app"
-New-Item -ItemType Directory -Force $app | Out-Null
-$files = 'target\release\desktop-ai-avatar.exe', 'target\release\desktop-ai-avatar-cli.exe', 'target\release\desktop-ai-avatar-rig.exe',
-    'config.example.toml', 'README.md', 'PRIVACY.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'THIRD-PARTY.md', 'THIRD-PARTY-LICENSES.txt'
-foreach ($f in $files) {
-    $from = Join-Path $repo $f
-    if (-not (Test-Path $from)) { throw "$f がありません（-NoBuild を外して実行してください）" }
-    Copy-Item $from $app -Force
-}
-foreach ($d in 'packs', 'docs') {
-    & robocopy (Join-Path $repo $d) (Join-Path $app $d) /E /XF *.psd *.psb *.png *.jpg *.wav *.zip /XD assets aizuchi walk-frames /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "$d を写せませんでした（robocopy $LASTEXITCODE）" }
-}
+& (Join-Path $repo 'installer\layout.ps1') -To $app -Portable:([bool]$Portable)
 
 # 3. 自分用の設定
 Write-Step "設定を置く: $data"
@@ -114,47 +111,10 @@ if ($ApiKey) {
     Remove-Variable key, secure
 }
 
-# 4. 聞き取り（配布元と SHA-256 は、インストーラーと同じものを使う）
+# 4. 聞き取り
 if ($Stt) {
-    Write-Step "音声の聞き取りを用意する: $whisper"
-    $iss = Get-Content (Join-Path $repo 'installer\desktop-ai-avatar.iss') -Encoding UTF8
-    function Get-Define($name) {
-        $m = $iss | Select-String "^#define $name `"(.+)`"" | Select-Object -First 1
-        if (-not $m) { throw "installer\desktop-ai-avatar.iss に $name がありません" }
-        $m.Matches[0].Groups[1].Value
-    }
-    function Save-Verified($url, $sha, $to) {
-        Write-Host "  取得: $url"
-        $ProgressPreference = 'SilentlyContinue'  # 進み具合の表示で遅くなるため
-        Invoke-WebRequest $url -OutFile $to -UseBasicParsing
-        if ((Get-FileHash $to -Algorithm SHA256).Hash -ne $sha) {
-            Remove-Item $to -Force
-            throw "SHA-256 が合いません: $url"
-        }
-    }
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) "daa-setup-$PID"
-    New-Item -ItemType Directory -Force $tmp, "$whisper\bin", "$whisper\models" | Out-Null
-    try {
-        $bin = "$whisper\bin\Release"
-        if (-not (Test-Path "$bin\whisper-cli.exe")) {
-            $kind = if (Test-Path "$env:SystemRoot\System32\nvcuda.dll") { 'WhisperCuda' } else { 'WhisperCpu' }
-            Save-Verified (Get-Define "${kind}Url") (Get-Define "${kind}Sha") "$tmp\whisper.zip"
-            Expand-Archive "$tmp\whisper.zip" "$whisper\bin" -Force
-            # whisper が使う Visual C++ ランタイム
-            $crt = Get-ChildItem "$(Get-BuildTools)\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory -ErrorAction SilentlyContinue |
-                Sort-Object FullName | Select-Object -Last 1
-            if ($crt) {
-                foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$($crt.FullName)\$dll" $bin -Force }
-            }
-        }
-        $model = "$whisper\models\$(Get-Define 'ModelName')"
-        if (-not (Test-Path $model)) {
-            Save-Verified (Get-Define 'ModelUrl') (Get-Define 'ModelSha') "$tmp\model.bin"
-            Move-Item "$tmp\model.bin" $model
-        }
-    } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
-    Write-Host '  用意できました'
+    Write-Step '音声の聞き取り'
+    & (Join-Path $repo 'installer\whisper.ps1') -To $whisper
 }
 
 if (-not $NoShortcut) {

@@ -1,10 +1,12 @@
-//! 設定。`%APPDATA%\desktop-ai-avatar\config.toml` があれば読む（無ければ既定値）。
-//! 例は client/config.example.toml。
+//! 設定。設定のフォルダ（paths.rs）に `config.toml` があれば読む（無ければ既定値）。
+//! 例は config.example.toml。
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
+
+use crate::paths;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
@@ -131,9 +133,7 @@ pub struct SttConfig {
 
 impl Default for SttConfig {
     fn default() -> Self {
-        let dir = env_dir("LOCALAPPDATA")
-            .join("desktop-ai-avatar")
-            .join("whisper");
+        let dir = paths::local_dir().join("whisper");
         SttConfig {
             enabled: true,
             device: None,
@@ -304,7 +304,7 @@ pub struct VoiceConfig {
     pub max_chars: usize,
     /// AI が intensity を付けないときの感情の強さ（0〜100）。
     pub default_intensity: u32,
-    /// 一時 WAV の置き場所（既定: `%LOCALAPPDATA%\desktop-ai-avatar\tmp`）
+    /// 一時 WAV の置き場所（既定: 記録のフォルダの `tmp`）
     pub tmp_dir: Option<PathBuf>,
     /// 読み方（表記 → 読み）。英字のゲーム名などを VOICEPEAK にカタカナで読ませる。吹き出しは元の表記のまま。
     /// 英字の大文字・小文字は区別しない
@@ -331,24 +331,53 @@ impl Default for VoiceConfig {
 
 impl VoiceConfig {
     pub fn tmp_dir(&self) -> PathBuf {
-        self.tmp_dir.clone().unwrap_or_else(|| {
-            env_dir("LOCALAPPDATA")
-                .join("desktop-ai-avatar")
-                .join("tmp")
-        })
+        self.tmp_dir
+            .clone()
+            .unwrap_or_else(|| paths::local_dir().join("tmp"))
     }
 }
 
-fn env_dir(var: &str) -> PathBuf {
-    std::env::var_os(var)
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
+pub fn default_config_path() -> PathBuf {
+    paths::config_dir().join("config.toml")
 }
 
-pub fn default_config_path() -> PathBuf {
-    env_dir("APPDATA")
-        .join("desktop-ai-avatar")
-        .join("config.toml")
+/// ポータブル版を初めて動かしたときに `data\` に置く設定。
+const PORTABLE_CONFIG: &str = include_str!("../installer/portable-config.toml");
+
+/// すでにあれば触らない（エラーになる）。
+fn write_first_config(path: &Path) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::io::Write::write_all(
+        &mut std::fs::File::create_new(path)?,
+        PORTABLE_CONFIG.as_bytes(),
+    )
+}
+
+/// 設定に書いた相対パスは、設定ファイルのあるフォルダから見る（フォルダごと移しても使えるように）。
+fn resolve_paths(c: &mut Config) {
+    let dir = c.dir.clone();
+    let fix = |p: &mut PathBuf| {
+        if !p.as_os_str().is_empty() && p.is_relative() {
+            *p = dir.join(&*p);
+        }
+    };
+    [
+        &mut c.packs_dir,
+        &mut c.assets_dir,
+        &mut c.openai.api_key_file,
+        &mut c.voice.tmp_dir,
+    ]
+    .into_iter()
+    .flatten()
+    .for_each(fix);
+    fix(&mut c.stt.whisper_cli);
+    fix(&mut c.stt.model);
+    let key = c.steam.key_file.trim();
+    if !key.is_empty() {
+        c.steam.key_file = dir.join(key).to_string_lossy().into_owned();
+    }
 }
 
 /// 読めなかった理由と行番号。その行の中身は見せない（キーを書いてしまっていることがある）。
@@ -366,6 +395,10 @@ pub fn load(path: Option<&Path>) -> Result<Config, String> {
         Some(p) => (p.to_path_buf(), true),
         None => (default_config_path(), false),
     };
+    // 書けない場所なら、既定値のまま動く（診断で知らせる）
+    if !required && paths::portable().is_some() && !path.exists() {
+        let _ = write_first_config(&path);
+    }
     let mut c: Config = match std::fs::read_to_string(&path) {
         // メモ帳などが先頭に付ける BOM は読み飛ばす
         Ok(s) => toml::from_str(s.trim_start_matches('\u{feff}')).map_err(|e| {
@@ -380,6 +413,7 @@ pub fn load(path: Option<&Path>) -> Result<Config, String> {
     };
     c.dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
     c.local.seeds = Some(c.dir.join("seeds.toml"));
+    resolve_paths(&mut c);
     Ok(c)
 }
 
@@ -401,6 +435,39 @@ mod tests {
         let c: Config = toml::from_str(include_str!("../config.example.toml")).unwrap();
         assert_eq!(c.backend, "openai");
         assert_eq!(c.voice.voicevox_url, "http://127.0.0.1:50021");
+    }
+
+    #[test]
+    fn portable_config_is_made_once_and_keeps_defaults() {
+        let dir = std::env::temp_dir().join(format!("daa-first-{}", std::process::id()));
+        let file = dir.join("data").join("config.toml");
+        write_first_config(&file).unwrap();
+        let c = load(Some(&file)).unwrap();
+        assert_eq!(c.openai.base_url, Config::default().openai.base_url);
+        // 利用者が書き換えたものは上書きしない
+        std::fs::write(&file, "mode = \"himari\"\n").unwrap();
+        assert!(write_first_config(&file).is_err());
+        assert_eq!(load(Some(&file)).unwrap().mode, "himari");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn relative_paths_start_at_the_config_file() {
+        let mut c: Config = toml::from_str(
+            "assets_dir = '素材'\n[openai]\napi_key_file = 'openai_api_key.txt'\n\
+             [stt]\nmodel = 'D:\\m.bin'\n[steam]\nkey_file = 'steam.txt'\n",
+        )
+        .unwrap();
+        c.dir = PathBuf::from(r"C:\app\data");
+        resolve_paths(&mut c);
+        assert_eq!(c.assets_dir.unwrap(), Path::new(r"C:\app\data\素材"));
+        assert_eq!(
+            c.openai.api_key_file.unwrap(),
+            Path::new(r"C:\app\data\openai_api_key.txt")
+        );
+        assert_eq!(c.stt.model, Path::new(r"D:\m.bin"));
+        assert_eq!(c.steam.key_file, r"C:\app\data\steam.txt");
+        assert_eq!(c.packs_dir, None);
     }
 
     #[test]

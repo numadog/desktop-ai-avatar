@@ -8,7 +8,7 @@
 //! 見えるのは「ゲームの詳細」を公開にしているフレンドだけ（Valve の仕様。フレンドのみ公開・非公開は API では見えない）。
 //!
 //! 鍵（Web API キー）はユーザーが <https://steamcommunity.com/dev/apikey> で取り、
-//! `%APPDATA%\desktop-ai-avatar\steam_api_key.txt` に自分で書く（チャットや git には貼らない）。
+//! 設定のフォルダ（paths.rs）の `steam_api_key.txt` に自分で書く（チャットや git には貼らない）。
 //! 自分の SteamID は Steam の `config\loginusers.vdf` から自動で引く。
 
 #[cfg(windows)]
@@ -32,7 +32,7 @@ pub struct SteamConfig {
     pub enabled: bool,
     /// 自分の SteamID64（17 桁）。空なら Steam の loginusers.vdf から引く
     pub steam_id: String,
-    /// Web API キーを書いたファイル。空なら `%APPDATA%\desktop-ai-avatar\steam_api_key.txt`
+    /// Web API キーを書いたファイル。空なら 設定のフォルダ（paths.rs）の `steam_api_key.txt`
     pub key_file: String,
     /// 見に行く間隔（秒）。短くしすぎない（API は 1 日 10 万回まで）
     pub poll_secs: u64,
@@ -61,11 +61,7 @@ impl Default for SteamConfig {
 impl SteamConfig {
     pub fn key_path(&self) -> PathBuf {
         if self.key_file.trim().is_empty() {
-            std::env::var_os("APPDATA")
-                .map(PathBuf::from)
-                .unwrap_or_else(std::env::temp_dir)
-                .join("desktop-ai-avatar")
-                .join("steam_api_key.txt")
+            crate::paths::config_dir().join("steam_api_key.txt")
         } else {
             PathBuf::from(self.key_file.trim())
         }
