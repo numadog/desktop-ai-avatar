@@ -183,6 +183,8 @@ pub struct Preset {
     pub url: &'static str,
     pub model: &'static str,
     pub json_mode: bool,
+    /// このつなぎ先の API キーの先頭の文字。キーを入れたときに、つなぎ先を選ぶのに使う
+    pub key_heads: &'static [&'static str],
 }
 
 pub const PRESETS: [Preset; 4] = [
@@ -191,26 +193,37 @@ pub const PRESETS: [Preset; 4] = [
         url: "http://127.0.0.1:8080/v1",
         model: "",
         json_mode: true,
+        key_heads: &[],
     },
     Preset {
         label: "この PC の Ollama",
         url: "http://127.0.0.1:11434/v1",
         model: "",
         json_mode: true,
+        key_heads: &[],
     },
     Preset {
         label: "Claude（Anthropic の API）",
         url: "https://api.anthropic.com/v1",
         model: "claude-haiku-5-5",
         json_mode: false,
+        key_heads: &["sk-ant-"],
     },
     Preset {
         label: "Gemini（Google の API）",
         url: "https://generativelanguage.googleapis.com/v1beta/openai",
-        model: "",
+        model: "gemini-3.5-flash-lite",
         json_mode: true,
+        key_heads: &["AIza", "AQ."],
     },
 ];
+
+/// API キーの形から、そのキーを作ったつなぎ先を見分ける。分からなければ None。
+pub fn preset_for_key(key: &str) -> Option<&'static Preset> {
+    PRESETS
+        .iter()
+        .find(|p| p.key_heads.iter().any(|h| key.starts_with(h)))
+}
 
 /// 画面で入れた API キーを書くファイル（設定ファイルの隣）
 const KEY_FILE: &str = "openai_api_key.txt";
@@ -276,6 +289,24 @@ impl Form {
         }
     }
 
+    /// 入れたキーを、いまのつなぎ先へ送ってはいけない理由（無ければ None）
+    pub fn key_trouble(&self) -> Option<String> {
+        if !one_word(&self.ai_key) {
+            return Some("API キーに空白や日本語が混ざっています".into());
+        }
+        // ほかの事業者のキーを送らない。自分で立てた中継サーバーなどは止めない
+        let owner = preset_for_key(&self.ai_key)?;
+        let to = PRESETS
+            .iter()
+            .find(|p| !p.key_heads.is_empty() && same_server(p.url, &self.ai_url))?;
+        (owner.url != to.url).then(|| {
+            format!(
+                "これは{}のキーです。つなぎ先に合うキーを入れてください",
+                owner.label
+            )
+        })
+    }
+
     /// 画面のつなぎ先で話すための設定（保存する前に試すとき用）。
     pub fn trial(&self, cfg: &Config) -> Config {
         let mut c = cfg.clone();
@@ -312,8 +343,8 @@ impl Form {
                 changes.push(Change::set("openai", "json_mode", self.ai_json));
             }
             if !self.ai_key.is_empty() {
-                if !one_word(&self.ai_key) {
-                    return Err("API キーに空白や日本語が混ざっています".into());
+                if let Some(e) = self.key_trouble() {
+                    return Err(e);
                 }
                 if !url.secure && !url.is_loopback() {
                     return Err(
@@ -551,6 +582,30 @@ mod tests {
         // 暗号化なしで PC の外へは送らない
         f.ai_url = "http://192.168.0.2/v1".into();
         assert!(f.plan(&old, &cfg).is_err());
+    }
+
+    /// キーの形でつなぎ先を選び、別の事業者へは送らない
+    #[test]
+    fn a_key_tells_its_server() {
+        let host = |k: &str| preset_for_key(k).map(|p| p.url);
+        assert_eq!(host("sk-ant-api03-x"), Some("https://api.anthropic.com/v1"));
+        for k in ["AIzaSyX", "AQ.Ab8"] {
+            assert!(host(k).unwrap().contains("googleapis"), "{k}");
+        }
+        for k in ["", "sk-", "sk-proj-x", "himitsu"] {
+            assert_eq!(host(k), None, "{k}");
+        }
+        let (cfg, old) = form();
+        let mut f = old.clone();
+        f.ai_key = "sk-ant-x".into();
+        f.ai_url = PRESETS[3].url.into();
+        assert!(f.key_trouble().is_some_and(|e| !e.contains("sk-ant-x")));
+        assert!(f.plan(&old, &cfg).is_err());
+        // 合っている相手と、自分で立てた中継サーバーは止めない
+        for url in [PRESETS[2].url, "https://proxy.example/v1", PRESETS[0].url] {
+            f.ai_url = url.into();
+            assert!(f.plan(&old, &cfg).is_ok(), "{url}");
+        }
     }
 
     #[test]

@@ -730,6 +730,28 @@ fn select_preset(hwnd: HWND, url: &str) {
     send(hwnd, ID_PRESET, CB_SETCURSEL, i.unwrap_or(PRESETS.len()));
 }
 
+/// つなぎ先の候補の値を、画面に入れる。
+fn use_preset(hwnd: HWND, p: &settings::Preset) {
+    set_text(hwnd, ID_URL, p.url);
+    send(hwnd, ID_MODEL, CB_RESETCONTENT, 0);
+    set_text(hwnd, ID_MODEL, p.model);
+    send(hwnd, ID_JSON, BM_SETCHECK, p.json_mode as usize);
+}
+
+/// 入れたキーの形でつなぎ先が分かれば、URL・モデルなどを合わせる。
+fn follow_key(hwnd: HWND) {
+    let Some(p) = settings::preset_for_key(text(hwnd, ID_KEY).trim()) else {
+        return;
+    };
+    // もう合っているなら、自分で選んだモデルを変えない
+    if !settings::same_server(p.url, text(hwnd, ID_URL).trim())
+        || text(hwnd, ID_MODEL).trim().is_empty()
+    {
+        use_preset(hwnd, p);
+        select_preset(hwnd, p.url);
+    }
+}
+
 // ── 様子の表示 ──
 
 /// API キーが要るか・あるか
@@ -739,7 +761,13 @@ fn key_note(hwnd: HWND) {
     };
     let local = crate::http::Url::parse(&now.ai_url).is_ok_and(|u| u.is_loopback());
     let trial = now.trial(&cfg).openai;
-    let note = if !now.ai_key.is_empty() {
+    let owner =
+        settings::preset_for_key(&now.ai_key).filter(|p| settings::same_server(p.url, &now.ai_url));
+    let trouble = now.key_trouble();
+    let matched = owner.map(|p| format!("{}のキーなので、つなぎ先を合わせました", p.label));
+    let note = if let Some(t) = trouble.as_deref().or(matched.as_deref()) {
+        t
+    } else if !now.ai_key.is_empty() {
         "保存すると、設定のフォルダの openai_api_key.txt に書きます"
     } else if openai::has_key(&trial).unwrap_or(false) {
         "保存してあるキーを使います"
@@ -899,8 +927,8 @@ fn job_done(hwnd: HWND) {
 /// 試すための設定（キーの書き間違いはここで断る）
 fn trial(hwnd: HWND) -> Option<Config> {
     let (now, _, cfg) = current(hwnd)?;
-    if !settings::one_word(&now.ai_key) {
-        set_text(hwnd, ID_RESULT, "API キーに空白や日本語が混ざっています");
+    if let Some(e) = now.key_trouble() {
+        set_text(hwnd, ID_RESULT, &e);
         return None;
     }
     set_text(hwnd, ID_RESULT, "");
@@ -1085,10 +1113,7 @@ fn on_command(hwnd: HWND, id: i32, code: u32) {
         (ID_PRESET, CBN_SELCHANGE) => {
             let i = send(hwnd, ID_PRESET, CB_GETCURSEL, 0);
             if let Some(p) = usize::try_from(i).ok().and_then(|i| PRESETS.get(i)) {
-                set_text(hwnd, ID_URL, p.url);
-                send(hwnd, ID_MODEL, CB_RESETCONTENT, 0);
-                set_text(hwnd, ID_MODEL, p.model);
-                send(hwnd, ID_JSON, BM_SETCHECK, p.json_mode as usize);
+                use_preset(hwnd, p);
             }
             key_note(hwnd);
         }
@@ -1096,7 +1121,10 @@ fn on_command(hwnd: HWND, id: i32, code: u32) {
             select_preset(hwnd, text(hwnd, ID_URL).trim());
             key_note(hwnd);
         }
-        (ID_KEY, EN_CHANGE) => key_note(hwnd),
+        (ID_KEY, EN_CHANGE) => {
+            follow_key(hwnd);
+            key_note(hwnd);
+        }
         (ID_ASSETS, EN_KILLFOCUS) => art_status(hwnd),
         (_, BN_CLICKED) => match id {
             ID_MODELS => {
