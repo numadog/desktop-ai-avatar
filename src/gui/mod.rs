@@ -11,6 +11,7 @@ mod bar;
 mod chat;
 mod icon;
 mod react_worker;
+mod setup;
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -94,6 +95,8 @@ const ID_VOLUME: usize = 160;
 /// タスクトレイの「読み上げの音量」で選べる段階（%）。100 が VOICEPEAK などの作ったそのままの大きさ
 const VOLUME_STEPS: [u32; 6] = [25, 50, 75, 100, 125, 150];
 const ID_QUIT: usize = 199;
+/// 設定の画面を開く
+const ID_SETUP: usize = 190;
 /// 押して話すホットキーの登録番号
 const HOTKEY_TALK: i32 = 1;
 /// マイクの選択（300 = Windows の既定、301〜 = 一覧の順）
@@ -330,6 +333,8 @@ pub(crate) fn post_menu(id: usize) {
 pub struct Options {
     /// Windows の起動時に起動された（会話窓は開かない）
     pub autostart: bool,
+    /// 起動のときに指定した設定ファイル（`--config`）
+    pub config: Option<std::path::PathBuf>,
 }
 
 /// 常駐版の本体。終了するまで戻らない。
@@ -354,6 +359,8 @@ pub fn run(mut cfg: Config, opts: Options) -> i32 {
         }
         // キャラクターのパックを読む（顔ぶれ・モード・聞き取りの呼び名が決まる）
         let pack_warnings = crate::pack::init(&mut cfg);
+        let looks_new = crate::settings::looks_new(&cfg);
+        let _ = CONFIG_FILE.set(opts.config.clone());
         // 窓を作る前に（アバターの窓も含めて）高 DPI 対応にする
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let use_bar = cfg.input_style != "window";
@@ -399,6 +406,8 @@ pub fn run(mut cfg: Config, opts: Options) -> i32 {
         let stt_cfg = cfg.stt.clone();
         let stt_tmp = cfg.voice.tmp_dir();
         let state = crate::state::load();
+        // 初めての起動で、まだ何も用意していないようなら、設定の画面を開く（1 度だけ）
+        let first_setup = looks_new && !state.setup_shown && !opts.autostart;
         let mic_device = state.effective_mic(cfg.stt.device.as_deref());
         let pro_cfg = cfg.proactive.clone();
         let proactive_on = state.proactive.unwrap_or(true);
@@ -638,12 +647,24 @@ pub fn run(mut cfg: Config, opts: Options) -> i32 {
             show_notice(&w, !opts.autostart);
         }
 
+        if first_setup {
+            with_app(|a| a.state.setup_shown = true);
+            let _ = save_choices(None, None);
+            open_setup();
+        }
+
         let mut msg: MSG = Default::default();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+            if setup::handle_key(&msg) {
+                continue;
+            }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
         tray_remove();
+        if RESTART.load(Ordering::SeqCst) {
+            start_again(opts.config.as_deref());
+        }
         0
     }
 }
@@ -1580,6 +1601,54 @@ fn toggle_location() {
     }
 }
 
+/// 起動のときに指定した設定ファイル
+static CONFIG_FILE: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
+/// 終わったあと、もう一度起動する
+static RESTART: AtomicBool = AtomicBool::new(false);
+
+fn open_setup() {
+    let Some(icons) = with_app(|a| a.icons) else {
+        return;
+    };
+    let file = CONFIG_FILE.get().and_then(|f| f.as_deref());
+    if let Err(e) = setup::open(icons, file) {
+        tell(Entry::Error(e));
+    }
+}
+
+/// 設定の画面で選んだもののうち、タスクトレイでも選べるものを state.json に覚える。
+fn save_choices(notify: Option<bool>, steam: Option<bool>) -> Result<(), String> {
+    with_app(|a| {
+        a.state.notify = notify.or(a.state.notify);
+        a.state.steam = steam.or(a.state.steam);
+        crate::state::save(&a.state)
+    })
+    .unwrap_or(Ok(()))
+}
+
+/// 終了して、もう一度起動する。
+fn restart() {
+    RESTART.store(true, Ordering::SeqCst);
+    command(ID_QUIT);
+}
+
+/// 次のアプリを起動する。次のアプリは、このアプリが終わるのを待ってから始める（main.rs の `--after`）。
+fn start_again(config: Option<&std::path::Path>) {
+    // 止まりかけのエンジンを、次のアプリが「動いている」と見間違えないように
+    crate::voicevox::stop();
+    let r = std::env::current_exe().and_then(|exe| {
+        let mut cmd = std::process::Command::new(exe);
+        cmd.args(["--after", &std::process::id().to_string()]);
+        if let Some(c) = config {
+            cmd.arg("--config").arg(c);
+        }
+        cmd.spawn()
+    });
+    if let Err(e) = r {
+        crate::eventlog::log(&format!("[起動] 起動し直せませんでした: {e}"));
+    }
+}
+
 fn toggle_steam() {
     let r = with_app(|app| {
         app.steam_on = !app.steam_on;
@@ -2389,6 +2458,7 @@ fn command(id: usize) {
         ID_FRIENDS_CLEAR => clear_friends(),
         ID_LOCATION => toggle_location(),
         ID_MEDIA_TITLES => toggle_media_titles(),
+        ID_SETUP => open_setup(),
         ID_QUIT => {
             // SAFETY: メッセージループを終える。
             unsafe { PostQuitMessage(0) };
@@ -2647,6 +2717,7 @@ fn show_tray_menu() {
             }
             add(MF_SEPARATOR, 0, "");
         }
+        add(MF_STRING, ID_SETUP, "設定…");
         add(MF_STRING, ID_QUIT, "終了");
         SetMenuDefaultItem(menu, if use_bar { ID_TALK } else { ID_OPEN_CHAT } as u32, 0);
         let mut pt = POINT { x: 0, y: 0 };

@@ -25,6 +25,16 @@ use crate::http::{self, Abort, Reason, Url};
 use crate::pack::{self, Cast, ENSEMBLE};
 use crate::protocol::{Character, ClientMsg, Reading, ServerMsg, SyncedReading};
 
+/// 画面で入れた API キー。表示に混ざらないよう、Debug では中身を出さない。
+#[derive(Clone, Default)]
+pub struct TypedKey(pub String);
+
+impl std::fmt::Debug for TypedKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("…")
+    }
+}
+
 /// 設定（`[openai]`）。
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
@@ -35,6 +45,9 @@ pub struct OpenAiConfig {
     pub model: String,
     /// API キーを 1 行だけ書いたファイル（この PC の中のサーバーなら要らない）
     pub api_key_file: Option<PathBuf>,
+    /// 設定の画面で入れた、まだ保存していないキー（試すときだけ。あればこれを使う）
+    #[serde(skip)]
+    pub typed_key: TypedKey,
     /// 返事のばらつき。書かなければ送らない（相手の既定になる。受け付けないモデルがあるため）
     pub temperature: Option<f32>,
     pub max_tokens: u32,
@@ -52,6 +65,7 @@ impl Default for OpenAiConfig {
             base_url: "http://127.0.0.1:8080/v1".into(),
             model: String::new(),
             api_key_file: None,
+            typed_key: TypedKey::default(),
             temperature: None,
             max_tokens: 2048,
             history_turns: 12,
@@ -71,6 +85,9 @@ pub fn display_target(cfg: &OpenAiConfig) -> String {
 
 /// API キーを読む（ファイル → 環境変数）。見つからなければ None。
 fn api_key(cfg: &OpenAiConfig) -> Result<Option<String>, String> {
+    if !cfg.typed_key.0.is_empty() {
+        return Ok(Some(cfg.typed_key.0.clone()));
+    }
     if let Some(p) = &cfg.api_key_file {
         let s = std::fs::read_to_string(p)
             .map_err(|e| format!("API キーのファイル {} を読めません: {e}", p.display()))?;
@@ -89,6 +106,53 @@ fn api_key(cfg: &OpenAiConfig) -> Result<Option<String>, String> {
 /// API キーが用意してあるか（診断用。中身は返さない）
 pub fn has_key(cfg: &OpenAiConfig) -> Result<bool, String> {
     Ok(api_key(cfg)?.is_some())
+}
+
+/// つなぎ先とキー。暗号化なしで PC の外へキーを送る組み合わせは断る。
+fn target(cfg: &OpenAiConfig) -> Result<(Url, Option<String>), String> {
+    let base = Url::parse(&cfg.base_url).map_err(|e| format!("openai.base_url: {e}"))?;
+    let key = api_key(cfg)?;
+    if key.is_some() && !base.secure && !base.is_loopback() {
+        return Err(
+            "API キーを暗号化なし（http://）で PC の外へは送りません。https:// の URL にしてください"
+                .into(),
+        );
+    }
+    Ok((base, key))
+}
+
+/// つなぎ先で使えるモデルの名前の一覧（設定の画面用）。
+pub fn models(cfg: &OpenAiConfig) -> Result<Vec<String>, String> {
+    let (base, key) = target(cfg)?;
+    let auth = key.as_ref().map(|k| format!("Bearer {k}"));
+    let mut headers = Vec::new();
+    match (&key, &auth) {
+        // Claude の一覧は OpenAI 互換ではなく、元の API の形で頼む
+        (Some(k), _) if base.host.eq_ignore_ascii_case("api.anthropic.com") => {
+            headers.extend([
+                ("x-api-key", k.as_str()),
+                ("anthropic-version", "2023-06-01"),
+            ]);
+        }
+        (_, Some(a)) => headers.push(("Authorization", a.as_str())),
+        _ => {}
+    }
+    let (status, out) = http::request("GET", &base.join("models"), &headers, &[], 15_000)?;
+    if status != 200 {
+        return Err(format!("AI の API が {status} を返しました"));
+    }
+    let v: Value = serde_json::from_slice(&out)
+        .map_err(|_| "AI の API の返事が JSON ではありません".to_string())?;
+    let mut names: Vec<String> = v["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m["id"].as_str())
+        // Gemini は「models/名前」で返す
+        .map(|n| n.strip_prefix("models/").unwrap_or(n).to_string())
+        .collect();
+    names.sort();
+    Ok(names)
 }
 
 /// API の呼び口
@@ -122,14 +186,7 @@ pub struct OpenAiLink {
 impl OpenAiLink {
     pub fn open(cfg: &Config) -> Result<Self, String> {
         let o = &cfg.openai;
-        let base = Url::parse(&o.base_url).map_err(|e| format!("openai.base_url: {e}"))?;
-        let key = api_key(o)?;
-        if key.is_some() && !base.secure && !base.is_loopback() {
-            return Err(
-                "API キーを暗号化なし（http://）で PC の外へは送りません。https:// の URL にしてください"
-                    .into(),
-            );
-        }
+        let (base, key) = target(o)?;
         let (tx, rx) = mpsc::channel();
         let characters = pack::cast()
             .packs
@@ -1195,6 +1252,33 @@ mod tests {
                 .iter()
                 .any(|h| h.to_ascii_lowercase().starts_with("authorization"))
         );
+    }
+
+    /// モデルの一覧: キーは Authorization で送り、名前の並びをそろえる
+    #[cfg(windows)]
+    #[test]
+    fn model_names_are_listed() {
+        let list = br#"{"data":[{"id":"models/b"},{"id":"a"},{"x":1}]}"#;
+        let (port, seen) = http::fake::serve(vec![
+            (200, "application/json", list.to_vec()),
+            (401, "application/json", b"{}".to_vec()),
+        ]);
+        let cfg = OpenAiConfig {
+            base_url: format!("http://127.0.0.1:{port}/v1"),
+            typed_key: TypedKey("test".into()),
+            ..Default::default()
+        };
+        assert_eq!(models(&cfg).unwrap(), ["a", "b"]);
+        assert!(models(&cfg).unwrap_err().contains("401"));
+        let seen = seen.lock().unwrap();
+        assert!(seen[0].0.starts_with("GET /v1/models "));
+        assert!(seen[0].1.iter().any(|h| h == "Authorization: Bearer test"));
+        // 暗号化なしで PC の外へは、キーを送らずに断る
+        let far = OpenAiConfig {
+            base_url: "http://192.0.2.1/v1".into(),
+            ..cfg
+        };
+        assert!(models(&far).is_err());
     }
 
     /// 返事を待っている作り置きは会話に譲り、会話は取り消せる（どちらも待たずに終わる）

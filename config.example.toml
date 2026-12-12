@@ -3,6 +3,7 @@
 #   記録のフォルダ: %LOCALAPPDATA%\desktop-ai-avatar\（ポータブル版は同じ data\）
 # ファイルが無ければ、ここに書いてある値（既定値）で動く。書いた項目だけが上書きされる。
 # 相対パスは、設定のフォルダから見る。
+# 主な項目は、設定の画面（タスクトレイのアイコンを右クリックして「設定…」）でも変えられる。画面は、変えた項目の行だけをこのファイルに書く。
 
 # 会話の相手: openai（OpenAI 互換の API。下の [openai]）/ gateway（SSH の先の自作サーバー。上級者向け。下の host など）
 backend = "openai"
@@ -202,6 +203,7 @@ not_games = ["wallpaper32.exe", "wallpaper64.exe", "unitycrashhandler64.exe", "u
 # Windows の通知を読み上げる（常駐版だけ。既定はオフ）。Windows の通知データベースを読み取り専用で 2 秒ごとに見る
 # （Windows の公式の方法ではないので、更新で動かなくなることがある。PRIVACY.md）
 # どの通知が出るかは各アプリの通知設定に従う（Discord ならサーバー・チャンネルごとの通知設定）
+# 常駐版では設定の画面・タスクトレイの「通知を読み上げる」で選んだ方が優先される（state.json に保存）
 [notify]
 enabled = false
 # 本文も読み上げる（false なら「○○さんからメッセージだよ」だけ）
@@ -223,7 +225,7 @@ summarize_at = 4
 # "LINE" = "LINE"
 
 # Steam のフレンドが遊び始めたら知らせる（「○○さんが、△△を始めたよ」）
-# 鍵（Web API キー）は https://steamcommunity.com/dev/apikey で取り、設定のフォルダの steam_api_key.txt に書く
+# 鍵（Web API キー）は https://steamcommunity.com/dev/apikey で取り、設定の画面で入れるか、設定のフォルダの steam_api_key.txt に書く
 # （チャットや git には貼らない）。鍵のファイルが無ければ何もしない。
 # 見えるのは「ゲームの詳細」を公開にしているフレンドだけ（Steam の仕様）。既定はオフ
 [steam]

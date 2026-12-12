@@ -124,6 +124,11 @@ pub fn prefecture(name: &str) -> Option<Location> {
     Location::rounded(hit.1, hit.2)
 }
 
+/// 選べる都道府県名の一覧
+pub fn prefecture_names() -> impl Iterator<Item = &'static str> {
+    PREFECTURES.iter().map(|p| p.0)
+}
+
 /// いちばん近い県庁の都道府県名（確かめ用。座標そのものは見せない）。
 pub fn nearest_prefecture(loc: Location) -> &'static str {
     PREFECTURES
