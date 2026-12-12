@@ -65,7 +65,7 @@ struct PackFile {
     /// 聞き取り（whisper）に先に教える呼び名
     #[serde(default)]
     stt_hint: Option<String>,
-    /// アプリの中に出すクレジット（例「VOICEVOX:ずんだもん」「立ち絵: ○○」）
+    /// アプリの中に出すクレジット（例「VOICEVOX:冥鳴ひまり」「立ち絵: ○○」）
     #[serde(default)]
     credit: Vec<String>,
     /// 立ち絵の PSD（%USERPROFILE% などの環境変数・パックからの相対パスが使える）
@@ -871,9 +871,9 @@ pub(crate) mod tests {
     fn colors_and_ids() {
         assert_eq!(parse_color("#C83E74"), Some((0xC8, 0x3E, 0x74)));
         assert_eq!(parse_color("C83E74"), None);
-        assert!(valid_id("zundamon"));
+        assert!(valid_id("himari"));
         assert!(!valid_id("duo"));
-        assert!(!valid_id("ずんだもん"));
+        assert!(!valid_id("ひまり"));
     }
 
     #[test]

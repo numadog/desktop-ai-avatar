@@ -28,7 +28,7 @@ packs\
 ## cast.toml
 
 ```toml
-characters = ["zundamon", "metan"]  # 並べる順（左から）。書かなければフォルダのパックを order 順に全員
+characters = ["himari", "tsumugi"]  # 並べる順（左から）。書かなければフォルダのパックを order 順に全員
 label = "ふたりの掛け合い"          # 全員で話すモードの呼び名（メニュー・タイトル）
 ```
 
@@ -215,8 +215,8 @@ lines = [["happy", "お昼だね。"]]
 
 [[duo]]                     # 全員で話すモードの雑談の掛け合い（出てくる話者が全員そろっているときだけ）
 lines = [
-  ["zundamon", "neutral", "ねえ、今日なにかいいことあった？"],
-  ["metan", "happy", "こうしてお話しできたことかな。"],
+  ["himari", "neutral", "ねえ、今日なにかいいことあった？"],
+  ["tsumugi", "happy", "こうしてお話しできたことかな。"],
 ]
 ```
 
