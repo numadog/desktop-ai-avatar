@@ -1431,6 +1431,7 @@ fn describe(n: &Notice) -> String {
         Kind::Direct => format!("[{}] DM", n.app),
         Kind::Group { .. } => format!("[{}] グループ", n.app),
         Kind::Channel { .. } => format!("[{}] チャンネル", n.app),
+        Kind::Announce if n.body.is_empty() => format!("[{}] お知らせ（本文なし）", n.app),
         Kind::Announce => format!("[{}] お知らせ", n.app),
         Kind::Other {
             needs_reply: true, ..
