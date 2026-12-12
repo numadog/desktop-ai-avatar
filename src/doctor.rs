@@ -521,15 +521,24 @@ fn check_voice(cfg: &Config, cast: &Cast) -> Vec<Check> {
             Some(VoiceSpec::Voicevox {
                 speaker, styles: s, ..
             }) => {
-                let known = styles.get_or_insert_with(|| voicevox_styles(&cfg.voice.voicevox_url));
+                let known = styles.get_or_insert_with(|| {
+                    voicevox_styles(&cfg.voice.voicevox_url).or_else(|e| {
+                        if !cfg.voice.voicevox_start {
+                            return Err(e);
+                        }
+                        eprintln!("（VOICEVOX の音声エンジンを起動しています…）");
+                        crate::voicevox::ensure(&cfg.voice)?;
+                        voicevox_styles(&cfg.voice.voicevox_url)
+                    })
+                });
                 let mut ids = std::iter::once(speaker).chain(s.values()).map(|i| u64::from(*i));
                 match known {
                     Err(e) => Check::new(
                         Level::Ng,
                         "声",
-                        format!("{}: VOICEVOX（{}）につながりません: {e}", p.name, cfg.voice.voicevox_url),
+                        format!("{}: VOICEVOX（{}）を使えません: {e}", p.name, cfg.voice.voicevox_url),
                     )
-                    .fix("VOICEVOX を入れて（https://voicevox.hiroshiba.jp/）、起動しておいてください"),
+                    .fix("VOICEVOX を入れて（https://voicevox.hiroshiba.jp/）、一度だけ起動してください（音声エンジンの用意のため。そのあとは閉じてかまいません）"),
                     Ok(known) => match ids.find(|i| !known.contains_key(i)) {
                         Some(i) => Check::new(
                             Level::Ng,

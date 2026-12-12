@@ -227,7 +227,7 @@ begin
     S := S + MemoTasksInfo + NewLine + NewLine;
   S := S + 'この PC の状態:' + NewLine;
   if HasVoicevox then
-    S := S + Space + 'VOICEVOX: あり（起動しておくと読み上げに使います）' + NewLine
+    S := S + Space + 'VOICEVOX: あり（読み上げに使います）' + NewLine
   else
     S := S + Space + 'VOICEVOX: 見つかりません（入れるまでは読み上げなしで使います）' + NewLine;
   if HasNvidiaGpu then

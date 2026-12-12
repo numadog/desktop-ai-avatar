@@ -298,8 +298,12 @@ impl Default for Config {
 pub struct VoiceConfig {
     pub enabled: bool,
     pub voicepeak_path: PathBuf,
-    /// VOICEVOX エンジン（各自で入れて起動しておく）。この PC の中だけを指す
+    /// VOICEVOX エンジン（各自で入れておく）。この PC の中だけを指す
     pub voicevox_url: String,
+    /// エンジンが動いていなければ、窓なしで起動する（voicevox.rs）
+    pub voicevox_start: bool,
+    /// 起動するエンジンの run.exe。空なら VOICEVOX を入れた場所から探す
+    pub voicevox_engine: PathBuf,
     /// 1 回に合成する字数の上限（VOICEPEAK の CLI は 140 字まで。2026-12-06 実測）
     pub max_chars: usize,
     /// AI が intensity を付けないときの感情の強さ（0〜100）。
@@ -320,6 +324,8 @@ impl Default for VoiceConfig {
             enabled: true,
             voicepeak_path: PathBuf::from(r"C:\Program Files\VOICEPEAK\voicepeak.exe"),
             voicevox_url: "http://127.0.0.1:50021".into(),
+            voicevox_start: true,
+            voicevox_engine: PathBuf::new(),
             max_chars: 140,
             default_intensity: 50,
             tmp_dir: None,
@@ -374,6 +380,7 @@ fn resolve_paths(c: &mut Config) {
     .for_each(fix);
     fix(&mut c.stt.whisper_cli);
     fix(&mut c.stt.model);
+    fix(&mut c.voice.voicevox_engine);
     let key = c.steam.key_file.trim();
     if !key.is_empty() {
         c.steam.key_file = dir.join(key).to_string_lossy().into_owned();
@@ -435,6 +442,7 @@ mod tests {
         let c: Config = toml::from_str(include_str!("../config.example.toml")).unwrap();
         assert_eq!(c.backend, "openai");
         assert_eq!(c.voice.voicevox_url, "http://127.0.0.1:50021");
+        assert!(c.voice.voicevox_start && c.voice.voicevox_engine.as_os_str().is_empty());
     }
 
     #[test]

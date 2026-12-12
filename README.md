@@ -45,7 +45,8 @@ AI が、使う AI・話したいキャラクター・呼ばれ方・話し方�
 1. **AI を用意する**: 例えば [llama.cpp](https://github.com/ggml-org/llama.cpp) の `llama-server`（`http://127.0.0.1:8080/v1`）や
    [Ollama](https://ollama.com/)（`http://127.0.0.1:11434/v1`、モデル名が必要）。日本語が話せるモデルを選んでください。
    Claude・Google AI のサブスクリプションに付く API クレジットを使うこともできます。手順は [docs/connect-ai.md](docs/connect-ai.md)。
-2. **VOICEVOX を入れて起動しておく**（[公式サイト](https://voicevox.hiroshiba.jp/)）。アプリは `http://127.0.0.1:50021` を呼ぶだけです。
+2. **VOICEVOX を入れて、一度だけ起動する**（[公式サイト](https://voicevox.hiroshiba.jp/)。最初の起動で音声エンジンが用意されます）。
+   そのあとは閉じてかまいません。アプリが音声エンジンだけを窓なしで起動し、アプリを終えるときに止めます。
 3. **立ち絵を取得する**: [docs/characters.md](docs/characters.md) の配布元から、規約を読んで取得し、
    立ち絵のフォルダの決まった場所（同じ文書に記載）に置きます。
 4. **ポータブル版かインストーラー版を選んで用意する**（下の「[ポータブル版とインストーラー版](#ポータブル版とインストーラー版)」）。
