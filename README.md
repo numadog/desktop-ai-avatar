@@ -49,8 +49,8 @@ AI が、使う AI・話したいキャラクター・呼ばれ方・話し方�
    そのあとは閉じてかまいません。アプリが音声エンジンだけを窓なしで起動し、アプリを終えるときに止めます。
 3. **立ち絵を取得する**: [docs/characters.md](docs/characters.md) の配布元から、規約を読んで取得し、
    立ち絵のフォルダの決まった場所（同じ文書に記載）に置きます。
-4. **ポータブル版かインストーラー版を選んで用意する**（下の「[ポータブル版とインストーラー版](#ポータブル版とインストーラー版)」）。
-   - **コード署名はまだしていません。** 配布ページの SHA-256 と、手元の `Get-FileHash` の結果が同じか確かめてから使ってください。
+4. **[リリースページ](https://github.com/numadog/desktop-ai-avatar/releases)から、ポータブル版かインストーラー版を選んでダウンロードする**（違いは下の「[ポータブル版とインストーラー版](#ポータブル版とインストーラー版)」）。
+   - **コード署名はまだしていません。** リリースページの SHA-256 と、手元の `Get-FileHash` の結果が同じか確かめてから使ってください。
      スマートアプリコントロールが有効な PC では起動できません。
 
 設定の項目の説明は [config.example.toml](config.example.toml)。
@@ -59,9 +59,9 @@ AI が、使う AI・話したいキャラクター・呼ばれ方・話し方�
 
 アプリの中身は同じです。どちらも管理者権限は要りません。
 
-| | ポータブル版（`desktop-ai-avatar-portable-<版>.zip`） | インストーラー版（`desktop-ai-avatar-setup-<版>.exe`） |
+| | ポータブル版（`desktop-ai-avatar-portable-<版>.zip`） | インストーラー版（`desktop-ai-avatar-setup-<版>.zip`） |
 |---|---|---|
-| 始め方 | zip を好きな場所に展開して `desktop-ai-avatar.exe` を起動 | 実行して、画面の質問（立ち絵のフォルダ、AI の URL など）に答える |
+| 始め方 | zip を好きな場所に展開して `desktop-ai-avatar.exe` を起動 | zip を展開して、中の exe を実行し、画面の質問（立ち絵のフォルダ、AI の URL など）に答える |
 | 設定 | アプリのフォルダの `data\config.toml`（初めて起動したときにできます） | `%APPDATA%\desktop-ai-avatar\config.toml` |
 | 覚えたこと・動作の記録 | アプリのフォルダの `data\` | `%LOCALAPPDATA%\desktop-ai-avatar\` |
 | 立ち絵のフォルダの既定 | アプリのフォルダの `data\素材` | `%USERPROFILE%\Documents\desktop-ai-avatar\素材` |
@@ -80,6 +80,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\whisper.ps1
 ソースから作って入れることもできます（Rust と Visual Studio Build Tools 2022 の C++ が要ります。ほかのオプションはファイルの先頭に書いてあります）。
 
 ```powershell
+git clone https://github.com/numadog/desktop-ai-avatar
+cd desktop-ai-avatar
 powershell -ExecutionPolicy Bypass -File .\setup.ps1                                   # インストーラー版と同じ場所に入れる
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Portable D:\desktop-ai-avatar    # ポータブル版を作る
 ```
