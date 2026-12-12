@@ -409,6 +409,18 @@ mod tests {
         .unwrap();
         assert_eq!(n.kind, Kind::Announce);
         assert_eq!(n.body, "はなこ が 雑談 に参加しました");
+        // 埋め込みだけの Bot: 本文の行が無く、名前が向きの制御文字（U+2068・U+2069）で囲まれて届く
+        let n = build(
+            &c,
+            "Discord",
+            &texts(&[
+                "\u{2068}VC Notice\u{2069} (\u{2068}#通知\u{2069}, \u{2068}テストの家\u{2069})",
+            ]),
+        )
+        .unwrap();
+        assert_eq!(n.kind, Kind::Announce);
+        assert_eq!(n.sender, "VC Notice");
+        assert_eq!(n.body, "");
     }
 
     #[test]

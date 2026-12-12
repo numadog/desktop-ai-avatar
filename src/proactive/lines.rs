@@ -503,9 +503,13 @@ fn render_notices_inner(
         let has_body = read_body && !last.body.is_empty();
         match &last.kind {
             Kind::Announce => {
-                if !last.body.is_empty() {
-                    out.push(say(&mut rng, &a, "notice_announce", &vars)?);
+                // 埋め込み（カード）だけで書き込む Bot は、Windows の通知に本文が載らない。
+                // 黙ると届いたことも分からないので、送り主だけ言う
+                if last.body.is_empty() {
+                    vars.retain(|(k, _)| *k != "body");
+                    vars.push(("body", format!("{}からお知らせ。", last.sender)));
                 }
+                out.push(say(&mut rng, &a, "notice_announce", &vars)?);
             }
             Kind::Other { needs_reply, .. } => {
                 out.push(say(&mut rng, &a, "notice_other", &vars)?);
@@ -680,6 +684,21 @@ mod tests {
         );
         assert_eq!(r.len(), 1);
         assert!(r[0].text.ends_with("はなこ が 雑談 に参加しました"));
+        // 本文の無い（埋め込みだけの）お知らせも黙らない。決まり文句の無いパックでも同じ
+        let mut plain = c.clone();
+        plain.packs.iter_mut().for_each(|p| p.lines = None);
+        for cast in [&c, &plain] {
+            let r = render_notices(
+                cast,
+                &[notice(Kind::Announce, "VC Notice", "")],
+                "duo",
+                7,
+                true,
+                4,
+            );
+            assert_eq!(r.len(), 1);
+            assert!(r[0].text.ends_with("VC Noticeからお知らせ。"));
+        }
 
         // 長い本文は「続きは画面で」
         let r = render_notices(

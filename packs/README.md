@@ -235,7 +235,7 @@ lines = [
 | `notice_group` | グループのメッセージ | `{sender}`、`{group}`、`{app}` |
 | `notice_channel` | サーバーのチャンネル | `{sender}`、`{channel}`、`{server}`、`{app}` |
 | `notice_body` / `notice_body_last` | 本文を読む（最後の 1 件は `_last`） | `{body}` |
-| `notice_announce` | お知らせ係の Bot（設定の `notify.announcers`） | `{body}`、`{sender}` |
+| `notice_announce` | お知らせ係の Bot（設定の `notify.announcers`） | `{body}`（本文の無い通知なら「○○からお知らせ。」）、`{sender}` |
 | `notice_other` / `notice_other_body` | その他のアプリの通知 | `{app}`、`{title}` / `{body}` |
 | `notice_needs_reply` | その他のアプリの通知が返事を待っているとき（いまは Claude のセッションの質問）、最後にひとこと | `{app}`、`{title}` |
 | `notice_summary` / `notice_summary_who` | 一度にたくさん届いたとき | `{n}` 件数、`{names}` 送り主の一覧 |
