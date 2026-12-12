@@ -1107,7 +1107,7 @@ mod tests {
         let out = std::env::temp_dir().join(format!("lc-vv-{}.wav", std::process::id()));
         assert!(synth_voicevox(
             &format!("http://127.0.0.1:{port}"),
-            "ずんだ",
+            "つむぎ",
             3,
             Some(1.2),
             &out
@@ -1117,7 +1117,7 @@ mod tests {
         let seen = seen.lock().unwrap();
         assert_eq!(
             seen[0].0,
-            "POST /audio_query?text=%E3%81%9A%E3%82%93%E3%81%A0&speaker=3 HTTP/1.1"
+            "POST /audio_query?text=%E3%81%A4%E3%82%80%E3%81%8E&speaker=3 HTTP/1.1"
         );
         assert_eq!(seen[1].0, "POST /synthesis?speaker=3 HTTP/1.1");
         let q: serde_json::Value = serde_json::from_slice(&seen[1].2).unwrap();
