@@ -67,6 +67,11 @@ pub fn bundled_packs() -> Option<PathBuf> {
     Some(exe_dir()?.join("packs"))
 }
 
+/// アプリに添えた道具（exe の隣の `tools`）。無ければ None。
+pub fn tool(name: &str) -> Option<PathBuf> {
+    Some(exe_dir()?.join("tools").join(name)).filter(|p| p.is_file())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

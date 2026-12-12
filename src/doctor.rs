@@ -371,7 +371,7 @@ fn check_key(cfg: &Config) -> Check {
                 "ありません",
             );
             if cloud {
-                c.fix("docs\\connect-ai.md の「API キーの保存」の手順で、利用者がファイルに書いてください")
+                c.fix("設定の画面（タスクトレイの「設定…」）の「AI」で、利用者が入れてください")
             } else {
                 c
             }
@@ -404,7 +404,7 @@ fn ai_hint(e: &str) -> &'static str {
 }
 
 /// 実際に 1 回話しかける（何も覚えさせない）。
-fn check_ai(cfg: &Config) -> Check {
+pub(crate) fn check_ai(cfg: &Config) -> Check {
     let mut cfg = cfg.clone();
     cfg.local.enabled = false;
     let target = backend::targets(&cfg).join("、");
@@ -570,11 +570,7 @@ fn check_stt(cfg: &Config) -> Vec<Check> {
             "聞き取り",
             format!("{e}（文字での会話はできます）"),
         )
-        .fix(if crate::paths::portable().is_some() {
-            "アプリのフォルダの tools\\whisper.ps1 で用意できます。使わないなら [stt] enabled = false"
-        } else {
-            "setup.ps1 -Stt か、インストーラーの「聞き取り」で用意できます。使わないなら [stt] enabled = false"
-        }),
+        .fix("設定の画面（タスクトレイの「設定…」）の「聞き取り」で用意できます。使わないなら、同じ所でオフにします"),
     }];
     let mics = crate::mic::list_devices();
     let wanted = cfg.stt.device.as_deref().filter(|d| !d.trim().is_empty());
@@ -599,13 +595,15 @@ fn check_stt(cfg: &Config) -> Vec<Check> {
 fn check_options(cfg: &Config) -> Vec<Check> {
     let mut v = Vec::new();
     let mut off = Vec::new();
-    if !cfg.notify.enabled {
-        off.push("通知の読み上げ");
+    // タスクトレイで選んでいれば、そちらが優先
+    if !crate::state::load().notify.unwrap_or(cfg.notify.enabled) {
+        off.push("通知の読み上げ（タスクトレイの「自分から話す」から入れられます）");
     } else {
         v.push(match crate::notify::wpn::list_apps() {
             Ok(_) => Check::new(Level::Ok, "通知の読み上げ", "Windows の通知を読めます"),
-            Err(e) => Check::new(Level::Ng, "通知の読み上げ", e)
-                .fix("使わないなら [notify] enabled = false"),
+            Err(e) => Check::new(Level::Ng, "通知の読み上げ", e).fix(
+                "使わないなら、タスクトレイの「自分から話す」→「通知を読み上げる」を外してください",
+            ),
         });
     }
     if !cfg.steam.enabled {

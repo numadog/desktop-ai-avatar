@@ -53,6 +53,18 @@ pub fn ensure(cfg: &VoiceConfig) -> Result<(), String> {
     r
 }
 
+/// 自分で起動したエンジンを止めて、もう起動しない（アプリを起動し直すとき）。
+pub fn stop() {
+    // 起動を待っている最中なら待たない（アプリが終われば、ジョブと一緒に止まる）
+    if let Ok(mut e) = ENGINE.try_lock() {
+        if let Some(mut c) = e.child.take() {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+        e.failed = Some((Instant::now(), "アプリを起動し直しています".into()));
+    }
+}
+
 fn answers(url: &Url) -> bool {
     matches!(
         http::request("GET", &url.join("version"), &[], &[], 1500),

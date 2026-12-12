@@ -2,8 +2,15 @@
 # NVIDIA の GPU がある PC は約 1.3GB、無い PC は約 0.6GB。
 #
 #   powershell -ExecutionPolicy Bypass -File .\tools\whisper.ps1        （ポータブル版。アプリのフォルダの data\whisper に置く）
-param([string]$To)
+#   -Pause  失敗したとき、理由を読めるように Enter を待つ（設定の画面から動かすとき）
+param([string]$To, [switch]$Pause)
 $ErrorActionPreference = 'Stop'
+trap {
+    if (-not $Pause) { break }
+    Write-Host "用意できませんでした: $_" -ForegroundColor Red
+    Read-Host 'Enter キーで閉じます' | Out-Null
+    exit 1
+}
 if (-not $To) {
     $app = Split-Path -Parent $PSScriptRoot
     if (-not (Test-Path -LiteralPath (Join-Path $app 'portable.txt'))) { throw '置き場所を -To で指定してください' }
@@ -18,8 +25,9 @@ function Get-Define($name) {
 }
 function Save-Verified($url, $sha, $file) {
     Write-Host "  取得: $url"
-    $ProgressPreference = 'SilentlyContinue'  # 進み具合の表示で遅くなるため
-    Invoke-WebRequest $url -OutFile $file -UseBasicParsing
+    # 進み具合が見える Windows 付属の curl を使う（Invoke-WebRequest は、表示すると遅くなる）
+    & "$env:SystemRoot\System32\curl.exe" --fail --location --proto '=https' --proto-redir '=https' --progress-bar --output $file $url
+    if ($LASTEXITCODE -ne 0) { throw "取得できませんでした（curl $LASTEXITCODE）: $url" }
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $sha) {
         Remove-Item -LiteralPath $file -Force
         throw "SHA-256 が合いません: $url"

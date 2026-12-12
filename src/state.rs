@@ -1,5 +1,5 @@
 //! 常駐版でユーザーがメニューから選んだことを覚えておく小さなファイル
-//! （設定のフォルダ（paths.rs）の `state.json`）。設定ファイル（config.toml）はユーザーが書くもので、アプリは書き換えない。
+//! （設定のフォルダ（paths.rs）の `state.json`）。設定ファイル（config.toml）をアプリが書き換えるのは、設定の画面で保存したときだけ（settings.rs）。
 
 use std::path::PathBuf;
 
@@ -31,6 +31,8 @@ pub struct State {
     pub avatar_walk: Option<bool>,
     /// タスクトレイの「曲・動画の名前を送ってコメントしてもらう」。None はまだ選んでいない（設定ファイルに従う）
     pub media_titles: Option<bool>,
+    /// 初めての起動で、設定の画面を開いた（2 度は開かない）
+    pub setup_shown: bool,
     /// このビルドが知らない項目（ほかのブランチ・新しい版が足したもの）。読んだまま書き戻して消さない
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,

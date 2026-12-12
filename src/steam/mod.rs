@@ -73,7 +73,7 @@ impl SteamConfig {
         let text = std::fs::read_to_string(&path)
             .map_err(|_| format!("鍵のファイル {} がありません", path.display()))?;
         let key = text.trim_start_matches('\u{feff}').trim().to_string();
-        if key.len() == 32 && key.chars().all(|c| c.is_ascii_hexdigit()) {
+        if is_key(&key) {
             Ok(key)
         } else {
             Err(format!(
@@ -82,6 +82,11 @@ impl SteamConfig {
             ))
         }
     }
+}
+
+/// Web API キーの形か
+pub fn is_key(s: &str) -> bool {
+    s.len() == 32 && s.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 /// フレンド 1 人のいまの様子（GetPlayerSummaries の 1 件）。

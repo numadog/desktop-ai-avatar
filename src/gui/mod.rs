@@ -11,6 +11,7 @@ mod bar;
 mod chat;
 mod icon;
 mod react_worker;
+mod setup;
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -94,6 +95,8 @@ const ID_VOLUME: usize = 160;
 /// タスクトレイの「読み上げの音量」で選べる段階（%）。100 が VOICEPEAK などの作ったそのままの大きさ
 const VOLUME_STEPS: [u32; 6] = [25, 50, 75, 100, 125, 150];
 const ID_QUIT: usize = 199;
+/// 設定の画面を開く
+const ID_SETUP: usize = 190;
 /// 押して話すホットキーの登録番号
 const HOTKEY_TALK: i32 = 1;
 /// マイクの選択（300 = Windows の既定、301〜 = 一覧の順）
@@ -274,11 +277,10 @@ struct App {
     timer_asked: Option<(Instant, Event, bool)>,
     /// 続けて AI に断られた・つながらなかった回数（2 回続いたら 1 度だけ知らせる）
     ai_fails: u32,
-    /// 通知: 設定で使える（見張りのスレッドがある）か・トレイで入れているか
-    notify_available: bool,
+    /// 通知の読み上げ: 設定・入れているか（設定かトレイ）・見張りのスレッドを止める合図（入れている間だけある）
+    notify_cfg: NotifyConfig,
     notify_on: bool,
-    notify_read_body: bool,
-    notify_summarize_at: usize,
+    notify_stop: Option<Arc<AtomicBool>>,
     /// Steam のフレンド: 設定で使える（見張りのスレッドがある）か・トレイで入れているか
     steam_available: bool,
     steam_on: bool,
@@ -331,6 +333,8 @@ pub(crate) fn post_menu(id: usize) {
 pub struct Options {
     /// Windows の起動時に起動された（会話窓は開かない）
     pub autostart: bool,
+    /// 起動のときに指定した設定ファイル（`--config`）
+    pub config: Option<std::path::PathBuf>,
 }
 
 /// 常駐版の本体。終了するまで戻らない。
@@ -355,6 +359,8 @@ pub fn run(mut cfg: Config, opts: Options) -> i32 {
         }
         // キャラクターのパックを読む（顔ぶれ・モード・聞き取りの呼び名が決まる）
         let pack_warnings = crate::pack::init(&mut cfg);
+        let looks_new = crate::settings::looks_new(&cfg);
+        let _ = CONFIG_FILE.set(opts.config.clone());
         // 窓を作る前に（アバターの窓も含めて）高 DPI 対応にする
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let use_bar = cfg.input_style != "window";
@@ -400,11 +406,14 @@ pub fn run(mut cfg: Config, opts: Options) -> i32 {
         let stt_cfg = cfg.stt.clone();
         let stt_tmp = cfg.voice.tmp_dir();
         let state = crate::state::load();
+        // 初めての起動で、まだ何も用意していないようなら、設定の画面を開く（1 度だけ）
+        let first_setup = looks_new && !state.setup_shown && !opts.autostart;
         let mic_device = state.effective_mic(cfg.stt.device.as_deref());
         let pro_cfg = cfg.proactive.clone();
         let proactive_on = state.proactive.unwrap_or(true);
         let notify_cfg = cfg.notify.clone();
-        let notify_on = state.notify.unwrap_or(true);
+        // 通知の読み上げも、タスクトレイで選んだものが優先
+        let notify_on = state.notify.unwrap_or(notify_cfg.enabled);
         let steam_cfg = cfg.steam.clone();
         let steam_on = state.steam.unwrap_or(true);
         let location_cfg = cfg.location.clone();
@@ -468,16 +477,7 @@ pub fn run(mut cfg: Config, opts: Options) -> i32 {
             .expect("session thread");
 
         // 通知の読み上げ（見張りのスレッド）
-        let notify_available = notify_cfg.enabled;
-        let (notify_read_body, notify_summarize_at) =
-            (notify_cfg.read_body, notify_cfg.summarize_at);
-        if notify_available {
-            let q = Arc::clone(&queue);
-            std::thread::Builder::new()
-                .name("notify".into())
-                .spawn(move || notify_loop(notify_cfg, q))
-                .expect("notify thread");
-        }
+        let notify_stop = notify_on.then(|| start_notify(&notify_cfg, &queue));
 
         // AI サーバーとの 2 本目の接続のスレッド（反応の依頼と、記録・読み方の辞書の同期。同期のためいつも動かす）
         let urgent = Arc::new(AtomicBool::new(false));
@@ -606,10 +606,9 @@ pub fn run(mut cfg: Config, opts: Options) -> i32 {
                 proactive_pending: None,
                 timer_asked: None,
                 ai_fails: 0,
-                notify_available,
+                notify_cfg,
                 notify_on,
-                notify_read_body,
-                notify_summarize_at,
+                notify_stop,
                 steam_available,
                 steam_on,
                 location_on,
@@ -648,12 +647,24 @@ pub fn run(mut cfg: Config, opts: Options) -> i32 {
             show_notice(&w, !opts.autostart);
         }
 
+        if first_setup {
+            with_app(|a| a.state.setup_shown = true);
+            let _ = save_choices(None, None);
+            open_setup();
+        }
+
         let mut msg: MSG = Default::default();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+            if setup::handle_key(&msg) {
+                continue;
+            }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
         tray_remove();
+        if RESTART.load(Ordering::SeqCst) {
+            start_again(opts.config.as_deref());
+        }
         0
     }
 }
@@ -1279,8 +1290,19 @@ fn flush_proactive() {
     }
 }
 
+/// 通知の見張りを始める。返す合図を立てると止まる（止めたあとは通知データベースを読まない）。
+fn start_notify(cfg: &NotifyConfig, queue: &Arc<Mutex<VecDeque<Msg>>>) -> Arc<AtomicBool> {
+    let stop = Arc::new(AtomicBool::new(false));
+    let (cfg, queue, s) = (cfg.clone(), Arc::clone(queue), Arc::clone(&stop));
+    std::thread::Builder::new()
+        .name("notify".into())
+        .spawn(move || notify_loop(cfg, queue, &s))
+        .expect("notify thread");
+    stop
+}
+
 /// 通知の見張りのスレッド。2 秒ごとに通知データベースを見て、読み上げるアプリの新しい通知を UI に知らせる。
-fn notify_loop(cfg: NotifyConfig, queue: Arc<Mutex<VecDeque<Msg>>>) {
+fn notify_loop(cfg: NotifyConfig, queue: Arc<Mutex<VecDeque<Msg>>>, stop: &AtomicBool) {
     let push = |m: Msg| {
         queue.lock().unwrap().push_back(m);
         ui_bridge::post(WM_APP_NOTES);
@@ -1299,6 +1321,9 @@ fn notify_loop(cfg: NotifyConfig, queue: Arc<Mutex<VecDeque<Msg>>>) {
                 }
                 told = true;
                 std::thread::sleep(WATCH_RETRY);
+                if stop.load(Ordering::SeqCst) {
+                    return;
+                }
             }
         }
     };
@@ -1307,6 +1332,9 @@ fn notify_loop(cfg: NotifyConfig, queue: Arc<Mutex<VecDeque<Msg>>>) {
     }
     loop {
         std::thread::sleep(NOTIFY_TICK);
+        if stop.load(Ordering::SeqCst) {
+            return;
+        }
         let got = w.poll();
         if !got.is_empty() {
             let now = Instant::now();
@@ -1328,8 +1356,8 @@ fn on_notices(mut got: Vec<(Instant, Notice)>) {
                 a.mode.clone(),
                 a.muted.as_ref().is_none_or(|m| m(None))
                     && a.avatar.as_ref().is_none_or(|v| !v.is_visible()),
-                a.notify_read_body,
-                a.notify_summarize_at,
+                a.notify_cfg.read_body,
+                a.notify_cfg.summarize_at,
             )
         })
     else {
@@ -1573,6 +1601,54 @@ fn toggle_location() {
     }
 }
 
+/// 起動のときに指定した設定ファイル
+static CONFIG_FILE: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
+/// 終わったあと、もう一度起動する
+static RESTART: AtomicBool = AtomicBool::new(false);
+
+fn open_setup() {
+    let Some(icons) = with_app(|a| a.icons) else {
+        return;
+    };
+    let file = CONFIG_FILE.get().and_then(|f| f.as_deref());
+    if let Err(e) = setup::open(icons, file) {
+        tell(Entry::Error(e));
+    }
+}
+
+/// 設定の画面で選んだもののうち、タスクトレイでも選べるものを state.json に覚える。
+fn save_choices(notify: Option<bool>, steam: Option<bool>) -> Result<(), String> {
+    with_app(|a| {
+        a.state.notify = notify.or(a.state.notify);
+        a.state.steam = steam.or(a.state.steam);
+        crate::state::save(&a.state)
+    })
+    .unwrap_or(Ok(()))
+}
+
+/// 終了して、もう一度起動する。
+fn restart() {
+    RESTART.store(true, Ordering::SeqCst);
+    command(ID_QUIT);
+}
+
+/// 次のアプリを起動する。次のアプリは、このアプリが終わるのを待ってから始める（main.rs の `--after`）。
+fn start_again(config: Option<&std::path::Path>) {
+    // 止まりかけのエンジンを、次のアプリが「動いている」と見間違えないように
+    crate::voicevox::stop();
+    let r = std::env::current_exe().and_then(|exe| {
+        let mut cmd = std::process::Command::new(exe);
+        cmd.args(["--after", &std::process::id().to_string()]);
+        if let Some(c) = config {
+            cmd.arg("--config").arg(c);
+        }
+        cmd.spawn()
+    });
+    if let Err(e) = r {
+        crate::eventlog::log(&format!("[起動] 起動し直せませんでした: {e}"));
+    }
+}
+
 fn toggle_steam() {
     let r = with_app(|app| {
         app.steam_on = !app.steam_on;
@@ -1775,11 +1851,25 @@ fn set_volume(percent: u32) {
 fn toggle_notify() {
     let r = with_app(|app| {
         app.notify_on = !app.notify_on;
+        if let Some(stop) = app.notify_stop.take() {
+            stop.store(true, Ordering::SeqCst);
+        }
+        let apps = app.notify_on.then(|| {
+            app.notify_stop = Some(start_notify(&app.notify_cfg, &app.queue));
+            let names: Vec<&str> = app.notify_cfg.apps.values().map(String::as_str).collect();
+            names.join("・")
+        });
         app.state.notify = Some(app.notify_on);
-        crate::state::save(&app.state)
+        (crate::state::save(&app.state), apps)
     });
-    if let Some(Err(e)) = r {
+    let Some((saved, apps)) = r else { return };
+    if let Err(e) = saved {
         tell(Entry::Error(format!("設定を保存できませんでした: {e}")));
+    } else if let Some(apps) = apps {
+        // 何を読むのかを、入れたときに見せる（アプリは設定の [notify.apps] で変えられる）
+        tell(Entry::Info(format!(
+            "これから届く通知を読み上げます（{apps}）"
+        )));
     }
 }
 
@@ -2368,6 +2458,7 @@ fn command(id: usize) {
         ID_FRIENDS_CLEAR => clear_friends(),
         ID_LOCATION => toggle_location(),
         ID_MEDIA_TITLES => toggle_media_titles(),
+        ID_SETUP => open_setup(),
         ID_QUIT => {
             // SAFETY: メッセージループを終える。
             unsafe { PostQuitMessage(0) };
@@ -2394,7 +2485,6 @@ fn show_tray_menu() {
                 app.proactive_on,
                 app.snooze_until
                     .and_then(|t| t.checked_duration_since(Instant::now())),
-                app.notify_available,
                 app.notify_on,
                 app.steam_available,
                 app.steam_on,
@@ -2521,15 +2611,7 @@ fn show_tray_menu() {
         }
         // 自分から話す（時報・ひとこと・おかえり・ゲームの遊びすぎ）
         // 通知の読み上げも同じメニューに（「だまる」は両方に効く）
-        let (
-            pro_available,
-            pro_on,
-            snooze_left,
-            notify_available,
-            notify_on,
-            steam_available,
-            steam_on,
-        ) = pro;
+        let (pro_available, pro_on, snooze_left, notify_on, steam_available, steam_on) = pro;
         {
             let sub = CreatePopupMenu();
             let mut sub_keep: Vec<Vec<u16>> = Vec::new();
@@ -2544,13 +2626,11 @@ fn show_tray_menu() {
                     "話しかけてもらう（時報・ゲームなど）",
                 );
             }
-            if notify_available {
-                sub_add(
-                    MF_STRING | check(notify_on),
-                    ID_NOTIFY_ON,
-                    "通知を読み上げる（Discord など）",
-                );
-            }
+            sub_add(
+                MF_STRING | check(notify_on),
+                ID_NOTIFY_ON,
+                "通知を読み上げる（Discord など）",
+            );
             if steam_available {
                 sub_add(
                     MF_STRING | check(steam_on),
@@ -2587,9 +2667,7 @@ fn show_tray_menu() {
                 "曲・動画の名前を送ってコメントしてもらう",
             );
             sub_add(MF_STRING, ID_CLEAR_HISTORY, "出来事の記録を消す…");
-            let any_on = (pro_available && pro_on)
-                || (notify_available && notify_on)
-                || (steam_available && steam_on);
+            let any_on = (pro_available && pro_on) || notify_on || (steam_available && steam_on);
             let label = match (any_on, snooze_left) {
                 (false, _) => "自分から話す（オフ）".to_string(),
                 (true, Some(d)) => {
@@ -2639,6 +2717,7 @@ fn show_tray_menu() {
             }
             add(MF_SEPARATOR, 0, "");
         }
+        add(MF_STRING, ID_SETUP, "設定…");
         add(MF_STRING, ID_QUIT, "終了");
         SetMenuDefaultItem(menu, if use_bar { ID_TALK } else { ID_OPEN_CHAT } as u32, 0);
         let mut pt = POINT { x: 0, y: 0 };

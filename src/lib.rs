@@ -23,6 +23,7 @@ pub mod react;
 pub mod reactions;
 pub mod rhythm;
 pub mod session;
+pub mod settings;
 pub mod slang;
 pub mod state;
 pub mod steam;

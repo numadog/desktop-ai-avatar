@@ -52,3 +52,24 @@ pub fn end_with_app(child: &std::process::Child) {
     #[cfg(not(windows))]
     let _ = child;
 }
+
+/// ほかのプロセスが終わるのを待つ（起動し直すとき、前のアプリが片付いてから始めるため）。
+pub fn wait_for_exit(pid: u32, limit: std::time::Duration) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::Threading::{
+            OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+        };
+        // SAFETY: 開いた持ち手を待って閉じるだけ。もう終わっていれば開けない。
+        unsafe {
+            let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+            if !h.is_null() {
+                WaitForSingleObject(h, limit.as_millis() as u32);
+                CloseHandle(h);
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (pid, limit);
+}

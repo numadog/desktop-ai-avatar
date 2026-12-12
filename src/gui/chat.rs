@@ -351,7 +351,7 @@ fn set_face(cf: &mut CharFormat2W, face: &str) {
     }
 }
 
-fn make_font(dpi: u32) -> HFONT {
+pub(super) fn make_font(dpi: u32) -> HFONT {
     // SAFETY: フォントを作るだけ。古いフォントは呼んだ側が消す。
     unsafe {
         CreateFontW(

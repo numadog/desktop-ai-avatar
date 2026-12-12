@@ -1,6 +1,6 @@
 # AI とのつなぎ方
 
-このアプリは、OpenAI 互換の API（Chat Completions）に対応した AI とつながります。つなぎ先は `config.toml` の `[openai]` に書きます。
+このアプリは、OpenAI 互換の API（Chat Completions）に対応した AI とつながります。つなぎ先は、設定の画面（タスクトレイのアイコンを右クリックして「設定…」）の「AI」で選ぶか、`config.toml` の `[openai]` に書きます。
 `config.toml` のあるフォルダ（設定のフォルダ）は、インストーラー版が `%APPDATA%\desktop-ai-avatar`、ポータブル版がアプリのフォルダの `data` です。
 料金・特典・規約は **2026-12-12 に各公式ページで確かめた内容**です。変わることがあるので、申し込む前に必ず原文を読んでください。
 
@@ -101,7 +101,11 @@ base_url = "https://ai.example.lan/v1"
 
 ## API キーの保存
 
+設定の画面の「AI」の「API キー」に入れて保存します。Claude と Gemini のキーは形で見分けて、つなぎ先・URL・モデルを自動で合わせます（モデルはあとから変えられます）。
+設定のフォルダの `openai_api_key.txt` に書かれ、画面にはもう出ません。
 キーは設定ファイルにもチャットにも貼らないでください。AI にセットアップを手伝ってもらうときも、この手順だけは自分で行います。
+
+画面を使わずに保存するときは、次のようにします。
 
 1. 設定のフォルダに `openai_api_key.txt` をメモ帳で作り、キーだけを 1 行書いて保存する。
    ソースから入れた人は `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -NoBuild -ApiKey`（ポータブル版は `-Portable <フォルダ>` も付ける）でも作れる（入力は画面に出ない）。
@@ -113,7 +117,7 @@ base_url = "https://ai.example.lan/v1"
 
 | 表示 | 見るところ |
 |---|---|
-| 400 | `json_mode = false` にし、`temperature` の行を消す |
+| 400 | 「返事の形を JSON に指定する」を外し（`json_mode = false`）、`temperature` の行を消す |
 | 401・403 | キーの書き間違い、キーを作った組織・プロジェクト |
 | 404 | `base_url` と `model` の名前 |
 | 429 | クレジットの残り、支出の上限、回数の制限 |

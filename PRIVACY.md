@@ -39,7 +39,7 @@
 
 - 設定ファイルと、タスクトレイで選んだこと（state.json）（`%APPDATA%\desktop-ai-avatar` の下）
 - 「Windows の起動時に開始」を選んだとき: レジストリ（`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`）。ポータブル版にはありません
-- API キー: 利用者が作ったファイル（`api_key_file`）か環境変数から読みます。設定ファイルには書きません。`https://` でない限り PC の外へは送りません（Windows の資格情報マネージャーへの対応は予定）
+- API キー: 設定の画面で入れるか、利用者が自分で作ったファイル（`openai_api_key.txt`・`steam_api_key.txt`）に、暗号化せずに置きます。環境変数からも読みます。設定ファイルには書きません。`https://` でない限り PC の外へは送りません（Windows の資格情報マネージャーへの対応は予定）
 - 動作の記録（events.log、`%LOCALAPPDATA%\desktop-ai-avatar` の下）: なぜ読み上げた／読まなかったかなどの判断だけを書き、通知や会話の本文・人の名前・ゲームの名前は書きません
 - 操作していた時間（rhythm.json、`%LOCALAPPDATA%\desktop-ai-avatar` の下）: 起動のあいさつを出すかの判断に使う、最後に操作した時刻など。何のアプリを使ったかは書きません
 - 読み方の辞書の写し（readings.json）と、まだ渡していない記録の控え（history_outbox.json）

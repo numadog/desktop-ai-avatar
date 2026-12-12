@@ -5,7 +5,7 @@
 ; - 音声の聞き取り（whisper.cpp とモデル）は入れるときに公式の配布元からダウンロードし、SHA-256 を確かめる。
 ;   NVIDIA の GPU があれば CUDA 版、無ければ CPU 版。すでにあれば落とさない
 ; - 立ち絵・声は同梱しない（各キャラクターの規約で再配布できない）。立ち絵を置いたフォルダを選んでもらい、設定の assets_dir に書く
-; - AI のつなぎ先（OpenAI 互換の API の URL とモデル名）を聞いて設定に書く。API キーはここでは聞かない（README の手順でファイルに書く）
+; - AI のつなぎ先（OpenAI 互換の API の URL とモデル名）を聞いて設定に書く。API キーはここでは聞かない（入れたあと、設定の画面で入れる）
 ; - コード署名はまだしていない（docs/roadmap.md）。配布ページに SHA-256 を載せる
 
 #define AppName "desktop-ai-avatar"
@@ -62,6 +62,12 @@ Source: "..\LICENSE-MIT"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE-APACHE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD-PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
+; 設定の画面から聞き取りを用意するときに使う道具（ポータブル版の tools と同じ）
+Source: "whisper.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "whisper-files.txt"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "{#VcCrtDir}\msvcp140.dll"; DestDir: "{app}\tools\vcruntime"; Flags: ignoreversion
+Source: "{#VcCrtDir}\vcruntime140.dll"; DestDir: "{app}\tools\vcruntime"; Flags: ignoreversion
+Source: "{#VcCrtDir}\vcruntime140_1.dll"; DestDir: "{app}\tools\vcruntime"; Flags: ignoreversion
 ; キャラクターパック（表情の対応表などの文字だけ。立ち絵・声の素材は入れない）
 Source: "..\packs\*"; DestDir: "{app}\packs"; Excludes: "*.psd,*.psb,*.png,*.jpg,*.wav,*.zip,\*\assets,\*\aizuchi,\*\walk-frames"; Flags: recursesubdirs createallsubdirs ignoreversion
 ; 聞き取り（ダウンロードしたもの。中は Release\whisper-cli.exe など）
@@ -158,7 +164,7 @@ begin
     'AI のつなぎ先', 'OpenAI 互換の API',
     '話し相手の AI の URL です。自分の PC で llama.cpp の llama-server を動かすなら http://127.0.0.1:8080/v1、' +
     'Ollama なら http://127.0.0.1:11434/v1。クラウドの API にすると、会話の中身がその事業者に送られます。' + #13#10 +
-    'API キーが要る場合は、README の手順でファイルに書いてください（ここでは聞きません）。');
+    'API キーが要る場合は、入れたあとに設定の画面で入れてください（ここでは聞きません）。');
   AiPage.Add('URL:', False);
   AiPage.Add('モデル名（空ならサーバーの既定。Ollama などは必須）:', False);
   AiPage.Values[0] := 'http://127.0.0.1:8080/v1';
