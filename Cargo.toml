@@ -1,6 +1,6 @@
 [package]
 name = "desktop-ai-avatar"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Windows desktop avatar that talks with your AI (OpenAI-compatible API) and speaks with VOICEVOX"
 license = "MIT OR Apache-2.0"
